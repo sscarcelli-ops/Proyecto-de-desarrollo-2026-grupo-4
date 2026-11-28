@@ -11,8 +11,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.i18n.FixedLocaleResolver;
 
@@ -23,6 +25,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -57,6 +60,16 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/inesperado")
         void inesperado() {
             throw new IllegalStateException("detalle interno que no debe llegar al usuario");
+        }
+
+        enum Color { ROJO, VERDE }
+
+        @GetMapping("/test/items/{id}")
+        void item(@PathVariable Long id, @RequestParam(required = false) Color color) {
+        }
+
+        @GetMapping("/test/buscar")
+        void buscar(@RequestParam String dni) {
         }
     }
 
@@ -130,6 +143,43 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/test/negocio"))
             .andExpect(status().isMethodNotAllowed())
             .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+            .andExpect(jsonPath("$.detail").value("Esa operación no está disponible en esta dirección."))
+            .andExpect(header().string("Allow", "GET"))
             .andExpect(jsonPath("$.timestamp").value(notNullValue()));
+    }
+
+    @Test
+    void idQueNoEsNumeroDevuelve400EnEspanol() throws Exception {
+        mockMvc.perform(get("/test/items/99999999999999999999"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.detail").value("Hay datos inválidos en la solicitud."))
+            .andExpect(jsonPath("$.errors[0].field").value("id"))
+            .andExpect(jsonPath("$.errors[0].message").value("El valor no es válido"));
+    }
+
+    @Test
+    void valorDeEnumInventadoDevuelve400EnEspanol() throws Exception {
+        mockMvc.perform(get("/test/items/1").param("color", "AZUL"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.errors[0].field").value("color"));
+    }
+
+    @Test
+    void parametroObligatorioQueFaltaDevuelve400EnEspanol() throws Exception {
+        mockMvc.perform(get("/test/buscar"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.errors[0].field").value("dni"))
+            .andExpect(jsonPath("$.errors[0].message").value("Es obligatorio"));
+    }
+
+    @Test
+    void formatoDeContenidoNoSoportadoDevuelve415() throws Exception {
+        mockMvc.perform(post("/test/alta").contentType(MediaType.TEXT_PLAIN).content("hola"))
+            .andExpect(status().isUnsupportedMediaType())
+            .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"))
+            .andExpect(jsonPath("$.detail").value("El formato del contenido enviado no es compatible."));
     }
 }
