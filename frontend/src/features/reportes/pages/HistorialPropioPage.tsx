@@ -1,355 +1,246 @@
-import { useState, useEffect } from 'react';
-import {
-  Button,
-  Card,
-  DatePicker,
-  Flex,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Table,
-  Typography,
-  notification,
-} from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { SearchOutlined, ClearOutlined, PlusOutlined } from '@ant-design/icons';
-import dayjs, { type Dayjs } from 'dayjs';
-import {
-  getMovimientosPropios,
-  getBarriosHabilitados,
-  type MovimientoPropio,
-  type BarrioFiltro,
-} from '../api/movimientosPropios';
-import { EstadoTag } from '../../../shared/components/EstadoTag';
-import { palette } from '../../../app/theme';
+import { useState } from 'react';
+import { Button, Card, DatePicker, Flex, Input, Modal, Pagination, Select, Typography } from 'antd';
+import type { TableColumnsType } from 'antd';
+import { PlusOutlined, SearchOutlined, ClearOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
+import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
+import { getErrorMessage } from '../../../shared/lib/apiError';
 import { useCurrentUser } from '../../auth/api/useCurrentUser';
+import {
+  useBarriosHabilitados,
+  useHistorialPropio,
+  type FiltrosHistorialPropio,
+  type MovimientoPropio,
+} from '../api/movimientosPropios';
+import { palette } from '../../../app/theme';
+import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
+import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
 
 const { RangePicker } = DatePicker;
 
-interface FiltrosEstado {
-  rangoFechas: [Dayjs, Dayjs] | null;
-  dni: string;
-  barrioId: number | null;
-}
+// Fecha AAAA-MM-DD de la dirección; cualquier otra cosa se toma como "sin filtro"
+const fechaValida = (valor: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(valor) && dayjs(valor).format('YYYY-MM-DD') === valor ? valor : undefined;
+
+const estiloEtiqueta = { fontSize: 13, color: palette.textSecondary, fontWeight: 500 } as const;
 
 /**
- * US-31 (Empresa) y US-46 (Monotributista):
- * Consultar el historial de accesos propio.
- * 
- * - Empresa: ve los accesos de todos sus trabajadores, con filtros por DNI, Barrio y Fecha.
- * - Monotributista: es su propio trabajador único, por lo que no requiere filtro ni columna de DNI/Trabajador.
+ * US-31 (Empresa) y US-46 (Monotributista): historial de accesos propio. Misma pantalla para los dos:
+ * - Empresa: los ingresos y egresos de todos sus trabajadores, con filtros por fecha, DNI y barrio (solo los barrios
+ *   donde está habilitada).
+ * - Monotributista: es su propio trabajador, así que no tiene columnas ni filtro de trabajador y DNI; filtra por fecha.
+ * Paginado y del más reciente al más antiguo; la consulta se hace al tocar "Filtrar". Mismo patrón que el historial
+ * del barrio (US-36): filtros y página en la dirección, TablaResponsiva y EncabezadoPagina (T-07).
  */
 export function HistorialPropioPage() {
-  const currentUser = useCurrentUser();
-  const esMonotributista = currentUser?.roles.includes('MONOTRIBUTISTA') && !currentUser?.roles.includes('EMPRESA');
+  const user = useCurrentUser();
+  const esMonotributista = Boolean(user?.roles.includes('MONOTRIBUTISTA'));
 
-  const [loading, setLoading] = useState<boolean>(false);
-  const [data, setData] = useState<MovimientoPropio[]>([]);
-  const [totalElements, setTotalElements] = useState<number>(0);
-  const [page, setPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const url = useParametrosUrl();
+  const pagina = url.numero('pagina', 1);
+  const tamano = 10;
 
-  // Filtros en pantalla
-  const [filtros, setFiltros] = useState<FiltrosEstado>({
-    rangoFechas: null,
-    dni: '',
-    barrioId: null,
-  });
+  // Filtros desde la dirección. Un valor escrito a mano que no es válido se ignora, como en los demás listados.
+  // El Monotributista solo filtra por fecha: DNI y barrio de la dirección no se usan.
+  const desdeUrl = fechaValida(url.texto('desde'));
+  const hastaUrl = fechaValida(url.texto('hasta'));
+  const dniUrl = !esMonotributista && /^\d{1,10}$/.test(url.texto('dni')) ? url.texto('dni') : undefined;
+  const barrioIdNumero = esMonotributista ? 0 : url.numero('barrioId', 0);
+  const barrioIdUrl = barrioIdNumero > 0 ? barrioIdNumero : undefined;
 
-  // Filtros aplicados a la consulta
-  const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosEstado>({
-    rangoFechas: null,
-    dni: '',
-    barrioId: null,
-  });
+  // Valores de los campos antes de tocar "Filtrar"
+  const [rangoFechas, setRangoFechas] = useState<[Dayjs | null, Dayjs | null] | null>(
+    desdeUrl && hastaUrl ? [dayjs(desdeUrl), dayjs(hastaUrl)] : null
+  );
+  const [dniInput, setDniInput] = useState(dniUrl ?? '');
+  const [barrioIdInput, setBarrioIdInput] = useState<number | undefined>(barrioIdUrl);
 
-  // Barrios para el dropdown
-  const [barrios, setBarrios] = useState<BarrioFiltro[]>([]);
-
-  // Modal para egreso automático
-  const [modalMotivoVisible, setModalMotivoVisible] = useState(false);
-  const [motivoSeleccionado, setMotivoSeleccionado] = useState<string>('');
-
-  useEffect(() => {
-    getBarriosHabilitados()
-      .then((res) => setBarrios(res))
-      .catch(() => {
-        notification.error({
-          message: 'Error al cargar barrios habilitados',
-          description: 'No se pudieron recuperar los barrios donde está habilitado.',
-        });
-      });
-  }, []);
-
-  const cargarMovimientos = async (
-    paginaActual: number,
-    tamanioPagina: number,
-    filtrosActuales: FiltrosEstado
-  ) => {
-    setLoading(true);
-    try {
-      const desdeStr = filtrosActuales.rangoFechas?.[0]
-        ? filtrosActuales.rangoFechas[0].format('YYYY-MM-DD')
-        : undefined;
-      const hastaStr = filtrosActuales.rangoFechas?.[1]
-        ? filtrosActuales.rangoFechas[1].format('YYYY-MM-DD')
-        : undefined;
-
-      const res = await getMovimientosPropios({
-        desde: desdeStr,
-        hasta: hastaStr,
-        dni: esMonotributista ? undefined : (filtrosActuales.dni || undefined),
-        barrioId: filtrosActuales.barrioId ?? undefined,
-        page: paginaActual - 1,
-        size: tamanioPagina,
-      });
-
-      setData(res.content);
-      setTotalElements(res.totalElements);
-    } catch {
-      notification.error({
-        message: 'Error al cargar historial',
-        description: 'No se pudieron obtener los movimientos.',
-      });
-    } finally {
-      setLoading(false);
-    }
+  const filtrosAplicados: FiltrosHistorialPropio = {
+    desde: desdeUrl,
+    hasta: hastaUrl,
+    dni: dniUrl,
+    barrioId: barrioIdUrl,
   };
 
-  useEffect(() => {
-    cargarMovimientos(page, pageSize, filtrosAplicados);
-  }, [page, pageSize, filtrosAplicados]);
+  const [motivoModal, setMotivoModal] = useState<string | null>(null);
 
-  const handleFiltrar = () => {
-    setPage(1);
-    setFiltrosAplicados({ ...filtros });
+  const { data: barrios } = useBarriosHabilitados(!esMonotributista);
+  const { data, isLoading, error } = useHistorialPropio(pagina, tamano, filtrosAplicados);
+
+  usePaginaValida(url, pagina, data?.totalPages);
+
+  const hayFiltrosActivos = Boolean(desdeUrl || hastaUrl || dniUrl || barrioIdUrl);
+
+  const onFiltrar = () => {
+    url.cambiar({
+      desde: rangoFechas?.[0] ? rangoFechas[0].format('YYYY-MM-DD') : null,
+      hasta: rangoFechas?.[1] ? rangoFechas[1].format('YYYY-MM-DD') : null,
+      dni: !esMonotributista && dniInput.trim() ? dniInput.trim() : null,
+      barrioId: !esMonotributista ? (barrioIdInput ?? null) : null,
+      pagina: null, // vuelve a la página 1
+    });
   };
 
-  const handleLimpiar = () => {
-    const filtrosLimpios: FiltrosEstado = {
-      rangoFechas: null,
-      dni: '',
-      barrioId: null,
-    };
-    setFiltros(filtrosLimpios);
-    setFiltrosAplicados(filtrosLimpios);
-    setPage(1);
+  const onLimpiar = () => {
+    setRangoFechas(null);
+    setDniInput('');
+    setBarrioIdInput(undefined);
+    url.cambiar({ desde: null, hasta: null, dni: null, barrioId: null, pagina: null });
   };
 
-  const hayFiltrosActivos =
-    filtrosAplicados.rangoFechas !== null ||
-    (!esMonotributista && filtrosAplicados.dni.trim() !== '') ||
-    filtrosAplicados.barrioId !== null;
-
-  // Columnas base
-  const columns: ColumnsType<MovimientoPropio> = [
+  const columnas: TableColumnsType<MovimientoPropio> = [
     {
-      title: <span style={{ fontWeight: 600, color: palette.text }}>Fecha y Hora</span>,
+      title: 'Fecha y Hora',
       dataIndex: 'fechaHora',
-      key: 'fechaHora',
       width: 170,
       align: 'center',
-      render: (val: string) => (val ? dayjs(val).format('DD/MM/YYYY HH:mm') : '—'),
+      render: (fecha: string) => <span style={{ whiteSpace: 'nowrap' }}>{dayjs(fecha).format('DD/MM/YYYY HH:mm')}</span>,
     },
     {
-      title: <span style={{ fontWeight: 600, color: palette.text }}>Tipo</span>,
+      title: 'Tipo',
       dataIndex: 'tipo',
-      key: 'tipo',
-      width: 120,
+      width: ANCHO_COLUMNA_ESTADO,
       align: 'center',
-      render: (val: 'INGRESO' | 'EGRESO') => (
-        <EstadoTag
-          estado={val}
-          style={{ minWidth: 80, height: 24, lineHeight: '22px', fontSize: 12, paddingInline: 12 }}
-        />
-      ),
+      render: (tipo: string) => <EstadoTag estado={tipo as 'INGRESO' | 'EGRESO'} />,
     },
-  ];
-
-  // Si es Empresa, mostramos Trabajador y DNI
-  if (!esMonotributista) {
-    columns.push(
-      {
-        title: <span style={{ fontWeight: 600, color: palette.text }}>Trabajador</span>,
-        key: 'trabajador',
-        align: 'center',
-        render: (_, record) => `${record.trabajadorNombre} ${record.trabajadorApellido}`,
-      },
-      {
-        title: <span style={{ fontWeight: 600, color: palette.text }}>DNI</span>,
-        dataIndex: 'trabajadorDni',
-        key: 'trabajadorDni',
-        width: 140,
-        align: 'center',
-      }
-    );
-  }
-
-  // Columnas finales
-  columns.push(
+    // El Monotributista es su propio trabajador: no se repite su nombre y DNI en cada fila
+    ...(esMonotributista
+      ? []
+      : ([
+          {
+            title: 'Trabajador',
+            key: 'trabajador',
+            render: (_: unknown, m: MovimientoPropio) => `${m.trabajadorNombre} ${m.trabajadorApellido}`,
+          },
+          {
+            title: 'DNI',
+            dataIndex: 'trabajadorDni',
+            width: 110,
+            align: 'center',
+          },
+        ] as TableColumnsType<MovimientoPropio>)),
     {
-      title: <span style={{ fontWeight: 600, color: palette.text }}>Barrio Privado</span>,
+      title: 'Barrio Privado',
       dataIndex: 'barrioNombre',
-      key: 'barrioNombre',
-      align: 'center',
-      ellipsis: true,
     },
     {
-      title: <span style={{ fontWeight: 600, color: palette.text }}>Motivo</span>,
+      title: 'Motivo',
       key: 'motivo',
-      width: 90,
+      width: 80,
       align: 'center',
-      render: (_, record) => {
-        if (!record.motivo) {
-          return <span style={{ color: palette.textSecondary }}>—</span>;
-        }
+      render: (_, m) => {
+        // Solo los egresos automáticos tienen motivo; el resto queda vacío (en el celular no muestra nada suelto)
+        if (!m.motivo) return null;
         return (
           <Button
-            type="default"
-            shape="circle"
             size="small"
+            shape="circle"
             icon={<PlusOutlined />}
-            onClick={() => {
-              setMotivoSeleccionado(record.motivo || '');
-              setModalMotivoVisible(true);
-            }}
+            onClick={() => setMotivoModal(m.motivo || '')}
             title="Ver motivo del egreso automático"
+            aria-label="Ver motivo del egreso automático"
           />
         );
       },
-    }
-  );
+    },
+  ];
 
-  const mensajeVacioInicial = esMonotributista
+  const mensajeSinMovimientos = esMonotributista
     ? 'Actualmente no posee Ingresos ni Egresos registrados'
     : 'Actualmente no existen Ingresos ni Egresos registrados para su Empresa';
 
   return (
-    <div
-      style={{
-        maxWidth: 1080,
-        margin: '0 auto',
-        width: '100%',
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <Typography.Title
-        level={1}
-        style={{
-          fontSize: 'clamp(26px, 2.2vw, 32px)',
-          fontWeight: 700,
-          color: palette.text,
-          marginTop: 0,
-          marginBottom: 40,
-        }}
-      >
-        Historial de accesos
-      </Typography.Title>
+    <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <EncabezadoPagina
+        titulo="Historial de accesos"
+        descripcion={
+          esMonotributista
+            ? 'Registro cronológico de sus ingresos y egresos en los barrios'
+            : 'Registro cronológico de ingresos y egresos de sus trabajadores en los barrios'
+        }
+        filtros={
+          <Card
+            size="small"
+            style={{ width: '100%', borderRadius: 8, backgroundColor: palette.surface, borderColor: palette.borderSoft }}
+          >
+            <Flex wrap="wrap" gap={16} align="flex-end">
+              <Flex vertical gap={4}>
+                <Typography.Text style={estiloEtiqueta}>Rango de fechas</Typography.Text>
+                <RangePicker
+                  value={rangoFechas}
+                  onChange={(fechas) => setRangoFechas(fechas as [Dayjs | null, Dayjs | null])}
+                  format="DD/MM/YYYY"
+                  placeholder={['Desde', 'Hasta']}
+                  style={{ width: 260 }}
+                />
+              </Flex>
 
-      {/* Barra de Filtros con estructura uniforme */}
-      <Card
-        size="small"
-        style={{
-          marginBottom: 40,
-          borderRadius: 8,
-          backgroundColor: palette.surface,
-          borderColor: palette.borderSoft,
-        }}
-      >
-        <Flex wrap="wrap" gap={16} align="flex-end">
-          <Flex vertical gap={4}>
-            <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
-              Rango de fechas
-            </Typography.Text>
-            <RangePicker
-              className="range-picker-centrado"
-              placeholder={['Desde', 'Hasta']}
-              format="DD/MM/YYYY"
-              value={filtros.rangoFechas}
-              onChange={(dates) =>
-                setFiltros((prev) => ({
-                  ...prev,
-                  rangoFechas: dates ? [dates[0]!, dates[1]!] : null,
-                }))
-              }
-              style={{ width: 260 }}
-            />
-          </Flex>
+              {!esMonotributista && (
+                <>
+                  <Flex vertical gap={4}>
+                    <Typography.Text style={estiloEtiqueta}>DNI</Typography.Text>
+                    <Input
+                      placeholder="Buscar por DNI..."
+                      value={dniInput}
+                      onChange={(e) => setDniInput(e.target.value.replace(/\D/g, ''))}
+                      onPressEnter={onFiltrar}
+                      maxLength={10}
+                      style={{ width: 160 }}
+                    />
+                  </Flex>
 
-          {!esMonotributista && (
-            <Flex vertical gap={4}>
-              <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
-                DNI
-              </Typography.Text>
-              <Input
-                placeholder="Buscar por DNI..."
-                style={{ width: 160 }}
-                value={filtros.dni}
-                maxLength={10}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setFiltros((prev) => ({ ...prev, dni: val }));
-                }}
-                onPressEnter={handleFiltrar}
-              />
+                  <Flex vertical gap={4}>
+                    <Typography.Text style={estiloEtiqueta}>Barrio privado</Typography.Text>
+                    {/* "Todos" es una opción más, como en los otros filtros (no un valor vacío) */}
+                    <Select<number | 'TODOS'>
+                      value={barrioIdInput ?? 'TODOS'}
+                      onChange={(val) => setBarrioIdInput(val === 'TODOS' ? undefined : val)}
+                      style={{ minWidth: 220 }}
+                      options={[
+                        { value: 'TODOS', label: 'Todos' },
+                        ...(barrios?.map((b) => ({ value: b.id, label: b.nombre })) ?? []),
+                      ]}
+                    />
+                  </Flex>
+                </>
+              )}
+
+              <Flex gap={8} style={{ marginLeft: 'auto' }}>
+                {hayFiltrosActivos && (
+                  <Button icon={<ClearOutlined />} onClick={onLimpiar}>
+                    Limpiar
+                  </Button>
+                )}
+                <Button type="primary" icon={<SearchOutlined />} onClick={onFiltrar}>
+                  Filtrar
+                </Button>
+              </Flex>
             </Flex>
-          )}
+          </Card>
+        }
+      />
 
-          <Flex vertical gap={4}>
-            <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
-              Barrio privado
-            </Typography.Text>
-            <Select
-              placeholder="Todos"
-              style={{ width: 220 }}
-              allowClear
-              value={filtros.barrioId}
-              onChange={(val) => setFiltros((prev) => ({ ...prev, barrioId: val ?? null }))}
-              options={[
-                { label: 'Todos', value: null },
-                ...barrios.map((b) => ({ label: b.nombre, value: b.id })),
-              ]}
-            />
-          </Flex>
-
-          <Flex gap={8} style={{ marginLeft: 'auto' }}>
-            {hayFiltrosActivos && (
-              <Button icon={<ClearOutlined />} onClick={handleLimpiar}>
-                Limpiar
-              </Button>
-            )}
-            <Button type="primary" icon={<SearchOutlined />} onClick={handleFiltrar}>
-              Filtrar
-            </Button>
-          </Flex>
-        </Flex>
-      </Card>
-
-      {/* Contenedor de la tabla con esquinas redondeadas y borde de diseño */}
-      <div
-        style={{
-          backgroundColor: palette.surface,
-          boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
-          borderRadius: 8,
-        }}
-      >
-        <Table<MovimientoPropio>
+      <div style={{ backgroundColor: palette.surface, boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)', borderRadius: 8 }}>
+        <TablaResponsiva<MovimientoPropio>
+          columnaTitulo={esMonotributista ? 'fechaHora' : 'trabajador'}
+          columnaAcciones="motivo"
           bordered
           className="tabla-redondeada"
           rowKey="id"
-          columns={columns}
-          dataSource={data}
-          loading={loading}
+          columns={columnas}
+          dataSource={data?.content ?? []}
+          loading={isLoading}
           scroll={{ x: esMonotributista ? 600 : 800 }}
           locale={{
             emptyText: (
               <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
-                {hayFiltrosActivos
-                  ? 'No se encontraron accesos que coincidan con los filtros aplicados'
-                  : mensajeVacioInicial}
+                {error
+                  ? getErrorMessage(error)
+                  : hayFiltrosActivos
+                    ? 'No se encontraron resultados con los filtros aplicados' // US-31 CA-3, igual que los otros listados
+                    : mensajeSinMovimientos}
               </div>
             ),
           }}
@@ -357,33 +248,28 @@ export function HistorialPropioPage() {
         />
       </div>
 
-      {/* Paginación desacoplada y anclada al pie */}
       <Flex justify="center" style={{ marginTop: 'auto', paddingTop: 20, paddingBottom: 8 }}>
         <Pagination
-          current={page}
-          pageSize={pageSize}
-          total={totalElements}
+          current={pagina}
+          pageSize={tamano}
+          total={data?.totalElements ?? 0}
           showSizeChanger={false}
-          onChange={(nuevaPagina, nuevoTamanio) => {
-            setPage(nuevaPagina);
-            setPageSize(nuevoTamanio);
-          }}
+          hideOnSinglePage
+          onChange={(p) => url.cambiar({ pagina: p })}
         />
       </Flex>
 
       <Modal
         title="Motivo del egreso automático"
-        open={modalMotivoVisible}
-        onCancel={() => setModalMotivoVisible(false)}
+        open={Boolean(motivoModal)}
+        onCancel={() => setMotivoModal(null)}
         footer={[
-          <Button key="ok" type="primary" onClick={() => setModalMotivoVisible(false)}>
+          <Button key="cerrar" type="primary" onClick={() => setMotivoModal(null)}>
             Entendido
           </Button>,
         ]}
       >
-        <Typography.Paragraph style={{ fontSize: 15, marginTop: 16 }}>
-          {motivoSeleccionado}
-        </Typography.Paragraph>
+        <Typography.Paragraph style={{ fontSize: 15, marginTop: 16 }}>{motivoModal}</Typography.Paragraph>
       </Modal>
     </div>
   );

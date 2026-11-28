@@ -449,10 +449,10 @@ export function GaritaPage() {
               <FichaTrabajador trabajador={trabajador} marginBottom={20} />
 
               <Paragraph style={{ fontSize: 14, color: palette.textSecondary, marginBottom: 18, marginTop: 25 }}>
-                Pertenece a más de una empresa habilitada.
+                El trabajador tiene más de un vínculo registrado.
                 <br />
                 <Text strong style={{ color: palette.text, fontSize: 15 }}>
-                  ¿Bajo qué empresa ingresa hoy?
+                  ¿Bajo qué Empresa o Monotributista ingresa hoy?
                 </Text>
               </Paragraph>
 
@@ -493,7 +493,7 @@ export function GaritaPage() {
                 </Flex>
               </Radio.Group>
 
-              <Flex gap={12}>
+              <Flex gap={12} wrap>
                 <Button
                   type="primary"
                   onClick={() => vinculoSeleccionado && ejecutarVerificacion(vinculoSeleccionado)}
@@ -542,7 +542,7 @@ export function GaritaPage() {
                 REGISTRAR EGRESO
               </div>
 
-              <Flex gap={12}>
+              <Flex gap={12} wrap>
                 <Button
                   type="primary"
                   loading={egresoMutation.isPending}
@@ -602,7 +602,7 @@ export function GaritaPage() {
                 ACCESO HABILITADO
               </div>
 
-              <Flex gap={12}>
+              <Flex gap={12} wrap>
                 <Button
                   type="primary"
                   icon={<LoginOutlined />}
@@ -679,7 +679,7 @@ export function GaritaPage() {
                 </div>
               )}
 
-              <Flex gap={12}>
+              <Flex gap={12} wrap>
                 <Button
                   type="primary"
                   onClick={volverABusqueda}

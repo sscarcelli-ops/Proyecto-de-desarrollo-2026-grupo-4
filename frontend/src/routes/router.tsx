@@ -27,13 +27,17 @@ import { BarrioNuevoPage } from '../features/barrios/pages/BarrioNuevoPage';
 import { BarrioEditarPage } from '../features/barrios/pages/BarrioEditarPage';
 import { EmpresasPage } from '../features/perfiles/pages/EmpresasPage';
 import { EmpresasBarrioPage } from '../features/perfiles/pages/EmpresasBarrioPage';
+import { HistorialAccesosPage } from '../features/reportes/pages/HistorialAccesosPage';
 import { TrabajadoresPage } from '../features/trabajadores/pages/TrabajadoresPage';
 import { TrabajadorNuevoPage } from '../features/trabajadores/pages/TrabajadorNuevoPage';
 import { TrabajadorEditarPage } from '../features/trabajadores/pages/TrabajadorEditarPage';
 import { OperadorNuevoPage } from '../features/operadores/pages/OperadorNuevoPage';
+import { OperadoresPage } from '../features/operadores/pages/OperadoresPage';
+import { OperadorEditarPage } from '../features/operadores/pages/OperadorEditarPage';
 import { GuardiasPage } from '../features/guardias/pages/GuardiasPage';
 import { GuardiaNuevoPage } from '../features/guardias/pages/GuardiaNuevoPage';
 import { GuardiaEditarPage } from '../features/guardias/pages/GuardiaEditarPage';
+import { DatosPersonalesPage } from '../features/monotributista/pages/DatosPersonalesPage';
 import { HistorialPropioPage } from '../features/reportes/pages/HistorialPropioPage';
 
 export const router = createBrowserRouter([
@@ -49,9 +53,11 @@ export const router = createBrowserRouter([
           { path: PATHS.registro, element: <RegistroPage /> },
           { path: PATHS.activar, element: <ActivacionPage /> },
           { path: PATHS.recuperarPassword, element: <RecuperarPasswordPage /> },
-          { path: PATHS.restablecerPassword, element: <RestablecerPasswordPage /> },
         ],
       },
+      // US-06: el enlace del correo se abre aunque haya una sesión abierta en el navegador (por ejemplo, de otra
+      // cuenta): no redirige. Al guardar, el backend cierra las sesiones de la cuenta del enlace.
+      { path: PATHS.restablecerPassword, element: <RestablecerPasswordPage /> },
       { path: PATHS.ping, element: <PingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
@@ -91,10 +97,15 @@ export const router = createBrowserRouter([
           {
             element: <AppLayout />,
             children: [
-              // Inicio: Admin y Monotributista (hasta que tenga su pantalla, US-24). El resto va a su pantalla inicial.
+              // Inicio: exclusivo del Administrador (US-10, US-11, US-18, US-20). El resto va a su pantalla inicial.
               {
-                element: <RequireRole roles={['ADMIN', 'MONOTRIBUTISTA']} />,
+                element: <RequireRole roles={['ADMIN']} />,
                 children: [{ path: PATHS.inicio, element: <InicioPage /> }],
+              },
+              // Monotributista: Datos personales y documentación legal (US-24)
+              {
+                element: <RequireRole roles={['MONOTRIBUTISTA']} />,
+                children: [{ path: PATHS.datosPersonales, element: <DatosPersonalesPage /> }],
               },
               // Administración: exclusivo del Administrador (US-10, US-11, US-18, US-20)
               {
@@ -104,15 +115,15 @@ export const router = createBrowserRouter([
                   { path: PATHS.barrioNuevo, element: <BarrioNuevoPage /> },
                   { path: PATHS.barrioEditar, element: <BarrioEditarPage /> },
                   { path: PATHS.empresas, element: <EmpresasPage /> },
+                  { path: PATHS.operadores, element: <OperadoresPage /> },
                   { path: PATHS.operadorNuevo, element: <OperadorNuevoPage /> },
+                  { path: PATHS.operadorEditar, element: <OperadorEditarPage /> },
                 ],
               },
-              // US-31 (Empresa) y US-46 (Monotributista): Historial propio compartido
+              // US-31 (Empresa) y US-46 (Monotributista): historial de accesos propio, la misma pantalla para los dos
               {
                 element: <RequireRole roles={['EMPRESA', 'MONOTRIBUTISTA']} />,
-                children: [
-                  { path: PATHS.historialPropio, element: <HistorialPropioPage /> },
-                ],
+                children: [{ path: PATHS.historialPropio, element: <HistorialPropioPage /> }],
               },
               // Trabajadores: exclusivo para rol EMPRESA (US-25, US-26)
               {
@@ -123,7 +134,7 @@ export const router = createBrowserRouter([
                   { path: PATHS.trabajadorEditar, element: <TrabajadorEditarPage /> },
                 ],
               },
-              // Operador: Empresas y Monotributistas de su barrio (US-33, US-34) y sus Guardias (US-32)
+              // Operador: Empresas y Monotributistas de su barrio (US-33, US-34), Guardias (US-32) e Historial (US-36)
               {
                 element: <RequireRole roles={['OPERADOR']} />,
                 children: [
@@ -131,6 +142,7 @@ export const router = createBrowserRouter([
                   { path: PATHS.guardias, element: <GuardiasPage /> },
                   { path: PATHS.guardiaNuevo, element: <GuardiaNuevoPage /> },
                   { path: PATHS.guardiaEditar, element: <GuardiaEditarPage /> },
+                  { path: PATHS.historialAccesos, element: <HistorialAccesosPage /> },
                 ],
               },
             ],

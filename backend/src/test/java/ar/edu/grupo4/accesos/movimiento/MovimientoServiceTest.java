@@ -2,16 +2,13 @@ package ar.edu.grupo4.accesos.movimiento;
 
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
-import ar.edu.grupo4.accesos.usuario.UsuarioActual;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -20,81 +17,87 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
 class MovimientoServiceTest {
 
-    @Mock
-    private MovimientoRepository repository;
+    private final MovimientoRepository repository = mock(MovimientoRepository.class);
+    private final MovimientoService service = new MovimientoService(repository);
 
-    @Mock
-    private UsuarioActual usuarioActual;
+    @Test
+    void registrarEgresosAutomaticosDevuelveCuantosRegistroElRepositorio() {
+        when(repository.registrarEgresosAutomaticos(8L, "Motivo")).thenReturn(3);
 
-    @InjectMocks
-    private MovimientoService service;
-
-    private final Long perfilId = 5L;
-
-    @BeforeEach
-    void setUp() {
-        when(usuarioActual.perfilIdAprobado()).thenReturn(perfilId);
+        assertThat(service.registrarEgresosAutomaticos(8L, "Motivo")).isEqualTo(3);
+        verify(repository).registrarEgresosAutomaticos(8L, "Motivo");
     }
 
     @Test
-    @DisplayName("consultarHistorialPropio delega al repository con el perfilId de la sesión y filtros")
-    void consultarHistorialPropio() {
-        MovimientoPropioFiltros filtros = new MovimientoPropioFiltros(
-                LocalDate.of(2026, 11, 1),
-                LocalDate.of(2026, 11, 15),
-                "30111222",
-                1L
-        );
+    @DisplayName("US-36: Delega la consulta paginada del historial en el repositorio")
+    void consultarHistorial_delegaEnRepositorio() {
+        Long barrioId = 1L;
+        MovimientoFiltros filtros = new MovimientoFiltros(LocalDate.now(), LocalDate.now(), "30111222", 10L);
         Pageable pageable = PageRequest.of(0, 10);
 
-        MovimientoPropioResponse mockMov = new MovimientoPropioResponse(
-                100L,
-                OffsetDateTime.now(),
-                "INGRESO",
-                "Juan",
-                "Pérez",
-                "30111222",
-                "Los Álamos",
-                null
+        MovimientoHistorialResponse item = new MovimientoHistorialResponse(
+                1L, OffsetDateTime.now(), "INGRESO", "Juan", "Pérez", "30111222",
+                "EMPRESA", "Limpiezas S.A.", null
         );
-        PageResponse<MovimientoPropioResponse> expectedPage = new PageResponse<>(List.of(mockMov), 0, 10, 1, 1);
+        PageResponse<MovimientoHistorialResponse> mockPage = new PageResponse<>(List.of(item), 0, 10, 1, 1);
 
-        when(repository.consultarHistorialPropio(eq(perfilId), eq(filtros), eq(pageable)))
-                .thenReturn(expectedPage);
+        when(repository.consultarHistorial(barrioId, filtros, pageable)).thenReturn(mockPage);
 
-        PageResponse<MovimientoPropioResponse> result = service.consultarHistorialPropio(filtros, pageable);
+        PageResponse<MovimientoHistorialResponse> result = service.consultarHistorial(barrioId, filtros, pageable);
 
-        assertThat(result).isNotNull();
         assertThat(result.content()).hasSize(1);
-        assertThat(result.content().get(0).trabajadorDni()).isEqualTo("30111222");
-        assertThat(result.content().get(0).barrioNombre()).isEqualTo("Los Álamos");
+        assertThat(result.content().get(0).tipo()).isEqualTo("INGRESO");
+        verify(repository).consultarHistorial(barrioId, filtros, pageable);
+    }
 
-        verify(usuarioActual).perfilIdAprobado();
+    @Test
+    @DisplayName("US-36: Delega el listado de entidades para el filtro en el repositorio")
+    void listarEntidadesFiltro_delegaEnRepositorio() {
+        Long barrioId = 1L;
+        EntidadFiltroResponse entidad = new EntidadFiltroResponse(10L, "Limpiezas S.A.", "EMPRESA");
+        when(repository.listarEntidadesDelBarrio(barrioId)).thenReturn(List.of(entidad));
+
+        List<EntidadFiltroResponse> result = service.listarEntidadesFiltro(barrioId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).nombre()).isEqualTo("Limpiezas S.A.");
+        verify(repository).listarEntidadesDelBarrio(barrioId);
+    }
+
+    @Test
+    @DisplayName("US-31/46: Delega el historial propio en el repositorio con el perfil y los filtros")
+    void consultarHistorialPropio_delegaEnRepositorio() {
+        Long perfilId = 5L;
+        MovimientoPropioFiltros filtros = new MovimientoPropioFiltros(
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 15), "30111222", 1L);
+        Pageable pageable = PageRequest.of(0, 10);
+
+        MovimientoPropioResponse mov = new MovimientoPropioResponse(
+                100L, OffsetDateTime.now(), "INGRESO", "Juan", "Pérez", "30111222", "Los Álamos", null);
+        PageResponse<MovimientoPropioResponse> pagina = new PageResponse<>(List.of(mov), 0, 10, 1, 1);
+        when(repository.consultarHistorialPropio(perfilId, filtros, pageable)).thenReturn(pagina);
+
+        PageResponse<MovimientoPropioResponse> result = service.consultarHistorialPropio(perfilId, filtros, pageable);
+
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).barrioNombre()).isEqualTo("Los Álamos");
         verify(repository).consultarHistorialPropio(perfilId, filtros, pageable);
     }
 
     @Test
-    @DisplayName("listarBarriosHabilitados delega al repository con el perfilId del usuario autenticado")
-    void listarBarriosHabilitados() {
-        List<BarrioFiltroResponse> expected = List.of(
-                new BarrioFiltroResponse(1L, "Los Álamos"),
-                new BarrioFiltroResponse(2L, "Los Robles")
-        );
+    @DisplayName("US-31: Delega los barrios habilitados del perfil en el repositorio")
+    void listarBarriosHabilitados_delegaEnRepositorio() {
+        List<BarrioFiltroResponse> barrios = List.of(
+                new BarrioFiltroResponse(1L, "Los Álamos"), new BarrioFiltroResponse(2L, "Los Robles"));
+        when(repository.listarBarriosHabilitados(5L)).thenReturn(barrios);
 
-        when(repository.listarBarriosHabilitados(perfilId)).thenReturn(expected);
+        List<BarrioFiltroResponse> result = service.listarBarriosHabilitados(5L);
 
-        List<BarrioFiltroResponse> result = service.listarBarriosHabilitados();
-
-        assertThat(result).hasSize(2);
-        assertThat(result.get(0).nombre()).isEqualTo("Los Álamos");
-        verify(usuarioActual).perfilIdAprobado();
-        verify(repository).listarBarriosHabilitados(perfilId);
+        assertThat(result).extracting(BarrioFiltroResponse::nombre).containsExactly("Los Álamos", "Los Robles");
+        verify(repository).listarBarriosHabilitados(5L);
     }
 }

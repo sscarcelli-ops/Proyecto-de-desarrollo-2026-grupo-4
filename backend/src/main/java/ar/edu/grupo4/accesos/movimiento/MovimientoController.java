@@ -1,9 +1,13 @@
 package ar.edu.grupo4.accesos.movimiento;
 
+import ar.edu.grupo4.accesos.common.paging.OrdenPermitido;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
-import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
-import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
-import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
+import ar.edu.grupo4.accesos.usuario.UsuarioActual;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -16,39 +20,39 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Endpoints para consultar el historial de accesos propio (US-31 para Empresa, US-46 para Monotributista).
+ * US-36: Consultar el historial de accesos del barrio (Operador).
  */
 @RestController
-@RequestMapping("/api/propio/movimientos")
+@RequestMapping("/api/barrio/movimientos")
+@PreAuthorize("hasRole('OPERADOR')")
 @RequiredArgsConstructor
 public class MovimientoController {
 
     private final MovimientoService movimientoService;
+    private final UsuarioActual usuarioActual;
 
-    /**
-     * Consulta paginada del historial de accesos de la Empresa o Monotributista autenticado.
-     */
     @GetMapping
-    @PreAuthorize("hasAnyRole('EMPRESA', 'MONOTRIBUTISTA')")
-    public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(
+    public PageResponse<MovimientoHistorialResponse> consultarHistorial(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
-            @RequestParam(required = false) String dni,
-            @RequestParam(required = false) Long barrioId,
+            @RequestParam(required = false)
+            @Size(max = 10, message = "El DNI no puede superar los 10 caracteres")
+            @Pattern(regexp = "^\\d+$", message = "El DNI debe contener solo números")
+            String dni,
+            @RequestParam(required = false) Long perfilId,
             @PageableDefault(size = 10) Pageable pageable
     ) {
-        MovimientoPropioFiltros filtros = new MovimientoPropioFiltros(desde, hasta, dni, barrioId);
-        return movimientoService.consultarHistorialPropio(filtros, pageable);
+        Long barrioId = usuarioActual.barrioId();
+        MovimientoFiltros filtros = new MovimientoFiltros(desde, hasta, dni, perfilId);
+        return movimientoService.consultarHistorial(barrioId, filtros, OrdenPermitido.validar(pageable, Set.of()));
     }
 
-    /**
-     * Barrios donde el perfil autenticado está habilitado, para el filtro de barrio (US-31).
-     */
-    @GetMapping("/barrios")
-    @PreAuthorize("hasAnyRole('EMPRESA', 'MONOTRIBUTISTA')")
-    public List<BarrioFiltroResponse> listarBarriosHabilitados() {
-        return movimientoService.listarBarriosHabilitados();
+    @GetMapping("/entidades")
+    public List<EntidadFiltroResponse> listarEntidadesFiltro() {
+        Long barrioId = usuarioActual.barrioId();
+        return movimientoService.listarEntidadesFiltro(barrioId);
     }
 }

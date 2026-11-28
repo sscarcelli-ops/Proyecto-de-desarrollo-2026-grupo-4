@@ -1,5 +1,4 @@
 import { Tag } from 'antd';
-import type { CSSProperties } from 'react';
 import { estadoTonos, type EstadoTono } from '../../app/theme';
 
 // Mapa único de estados del sistema: texto visible + tono de color. Las claves son los mismos códigos
@@ -21,6 +20,9 @@ const ESTADOS = {
   // Barrio (RF-02)
   ACTIVO: { label: 'Activo', tono: 'exito' },
   INACTIVO: { label: 'Inactivo', tono: 'neutro' },
+  // Operador del listado del Administrador (RF-31): sin barrio / con barrio a cargo
+  DISPONIBLE: { label: 'Disponible', tono: 'exito' },
+  OCUPADO: { label: 'Ocupado', tono: 'marca' },
   // Tipo de movimiento (RN-06)
   INGRESO: { label: 'Ingreso', tono: 'marca' },
   EGRESO: { label: 'Egreso', tono: 'neutro' },
@@ -28,8 +30,14 @@ const ESTADOS = {
 
 export type Estado = keyof typeof ESTADOS;
 
+/**
+ * Ancho mínimo de una columna de tabla que muestra un EstadoTag: el tag mide al menos 135 (para que todos los
+ * estados midan lo mismo) + 16 de margen de la celda a cada lado + el borde. Con menos, el tag toca el borde.
+ */
+export const ANCHO_COLUMNA_ESTADO = 168;
+
 /** Etiqueta de estado con el color que le corresponde según el mapa de estados del theme. */
-export function EstadoTag({ estado, style }: { estado: Estado; style?: CSSProperties }) {
+export function EstadoTag({ estado }: { estado: Estado }) {
   const { label, tono } = ESTADOS[estado];
   return (
     <Tag
@@ -47,7 +55,6 @@ export function EstadoTag({ estado, style }: { estado: Estado; style?: CSSProper
         justifyContent: 'center',
         fontSize: 13,
         borderRadius: 4,
-        ...style,
       }}
     >
       {label}

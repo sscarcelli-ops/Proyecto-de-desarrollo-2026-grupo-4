@@ -2,49 +2,66 @@ package ar.edu.grupo4.accesos.movimiento;
 
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
-import ar.edu.grupo4.accesos.usuario.UsuarioActual;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * Servicio de movimientos e historiales de accesos (US-31 y US-46).
- */
 @Service
 @RequiredArgsConstructor
 public class MovimientoService {
 
-    private final MovimientoRepository repository;
-    private final UsuarioActual usuarioActual;
+    private final MovimientoRepository movimientoRepository;
 
     /**
-     * US-12 CA-5: al desactivar un barrio se registra el egreso automático de los ingresos que estaban abiertos.
+     * Cierra con un egreso automático los ingresos abiertos de un barrio (US-12: al desactivarlo). Se exige una
+     * transacción en curso (MANDATORY): los egresos se registran junto con el cambio de estado, o ninguno de los dos.
+     *
+     * @return cuántos egresos se registraron
      */
-    @Transactional
+    @Transactional(propagation = Propagation.MANDATORY)
     public int registrarEgresosAutomaticos(Long barrioId, String motivo) {
-        return repository.registrarEgresosAutomaticos(barrioId, motivo);
+        return movimientoRepository.registrarEgresosAutomaticos(barrioId, motivo);
     }
 
     /**
-     * Consulta el historial propio de la Empresa o Monotributista autenticado (aislamiento RI-02, RN-14).
+     * US-36: Consulta paginada del historial de accesos del barrio.
      */
     @Transactional(readOnly = true)
-    public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(MovimientoPropioFiltros filtros, Pageable pageable) {
-        Long perfilId = usuarioActual.perfilIdAprobado();
-        return repository.consultarHistorialPropio(perfilId, filtros, pageable);
+    public PageResponse<MovimientoHistorialResponse> consultarHistorial(Long barrioId, MovimientoFiltros filtros, Pageable pageable) {
+        return movimientoRepository.consultarHistorial(barrioId, filtros, pageable);
     }
 
     /**
-     * Lista los barrios donde el perfil autenticado está habilitado.
+     * US-36: Empresas y Monotributistas con al menos un movimiento en el barrio, para el filtro. Incluye a los que
+     * hoy están deshabilitados o suspendidos: su historial se sigue pudiendo consultar.
      */
     @Transactional(readOnly = true)
-    public List<BarrioFiltroResponse> listarBarriosHabilitados() {
-        Long perfilId = usuarioActual.perfilIdAprobado();
-        return repository.listarBarriosHabilitados(perfilId);
+    public List<EntidadFiltroResponse> listarEntidadesFiltro(Long barrioId) {
+        return movimientoRepository.listarEntidadesDelBarrio(barrioId);
+    }
+
+    /**
+     * US-31 y US-46: historial propio de una Empresa o Monotributista (RI-02, RN-14). El perfil lo pasa el Controller
+     * desde UsuarioActual, así que solo se ven los movimientos de sus propios trabajadores.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(Long perfilId, MovimientoPropioFiltros filtros,
+                                                                           Pageable pageable) {
+        return movimientoRepository.consultarHistorialPropio(perfilId, filtros, pageable);
+    }
+
+    /** US-31: barrios donde el perfil está habilitado, para el filtro de barrio. */
+    @Transactional(readOnly = true)
+    public List<BarrioFiltroResponse> listarBarriosHabilitados(Long perfilId) {
+        return movimientoRepository.listarBarriosHabilitados(perfilId);
     }
 }
