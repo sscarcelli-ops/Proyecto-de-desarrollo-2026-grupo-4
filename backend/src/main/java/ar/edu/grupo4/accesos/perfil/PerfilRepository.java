@@ -1,9 +1,11 @@
 package ar.edu.grupo4.accesos.perfil;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,6 +31,14 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
         """;
 
     Optional<Perfil> findByUsuarioId(Long usuarioId);
+
+    /**
+     * US-21: trae el perfil bloqueándolo (SELECT ... FOR UPDATE), así dos Administradores no lo suspenden y reactivan
+     * a la vez: el segundo espera a que termine el primero y ve el estado ya cambiado.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Perfil p where p.id = :id")
+    Optional<Perfil> findByIdForUpdate(@Param("id") Long id);
 
     boolean existsByUsuarioId(Long usuarioId);
 

@@ -33,6 +33,18 @@ public class MovimientoService {
     }
 
     /**
+     * US-21: cierra con un egreso automático los ingresos abiertos de los trabajadores de un perfil, en todos los
+     * barrios (al suspender la Empresa o el Monotributista). Igual que al desactivar un barrio, exige una transacción
+     * en curso: los egresos se registran junto con la suspensión, o ninguno de los dos.
+     *
+     * @return cuántos egresos se registraron
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int registrarEgresosAutomaticosDePerfil(Long perfilId, String motivo) {
+        return movimientoRepository.registrarEgresosAutomaticosDePerfil(perfilId, motivo);
+    }
+
+    /**
      * US-36: Consulta paginada del historial de accesos del barrio.
      */
     @Transactional(readOnly = true)

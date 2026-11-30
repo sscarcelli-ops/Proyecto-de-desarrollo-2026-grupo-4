@@ -12,6 +12,8 @@ import {
   usePerfiles,
   useAprobarPerfil,
   useRechazarPerfil,
+  useReactivarPerfil,
+  useSuspenderPerfil,
   verConstanciaPdf,
   type PerfilResponse,
 } from '../api/perfiles';
@@ -44,6 +46,10 @@ export function EmpresasPage() {
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [cargandoPdf, setCargandoPdf] = useState(false);
 
+  // Modal de suspensión (US-21): el motivo es opcional
+  const [modalSuspensionVisible, setModalSuspensionVisible] = useState(false);
+  const [motivoSuspension, setMotivoSuspension] = useState('');
+
   const { data, isLoading } = usePerfiles({
     page: pagina,
     size: tamano,
@@ -54,6 +60,8 @@ export function EmpresasPage() {
   usePaginaValida(url, pagina, data?.totalPages);
   const aprobarMutation = useAprobarPerfil();
   const rechazarMutation = useRechazarPerfil();
+  const suspenderMutation = useSuspenderPerfil();
+  const reactivarMutation = useReactivarPerfil();
 
   const handleVerPdf = async (id: number) => {
     try {
@@ -93,6 +101,31 @@ export function EmpresasPage() {
       setModalRechazoVisible(false);
       setMotivoRechazo('');
       setErrorMotivo(null);
+    } catch (err) {
+      message.error(getErrorMessage(err));
+    }
+  };
+
+  // US-21: suspender un perfil aprobado. El backend registra el egreso de sus trabajadores que estén adentro
+  const handleConfirmarSuspension = async () => {
+    if (!perfilDetalle) return;
+    try {
+      const actualizado = await suspenderMutation.mutateAsync({ id: perfilDetalle.id, motivo: motivoSuspension });
+      message.success(`Se suspendió a ${nombreDetalle}`);
+      setPerfilDetalle(actualizado);
+      setModalSuspensionVisible(false);
+      setMotivoSuspension('');
+    } catch (err) {
+      message.error(getErrorMessage(err));
+    }
+  };
+
+  // US-21: reactivar un perfil suspendido, con las habilitaciones por barrio que tenía
+  const handleReactivar = async (id: number) => {
+    try {
+      const actualizado = await reactivarMutation.mutateAsync(id);
+      message.success(`Se reactivó a ${nombreDetalle}`);
+      setPerfilDetalle(actualizado);
     } catch (err) {
       message.error(getErrorMessage(err));
     }
@@ -336,6 +369,59 @@ export function EmpresasPage() {
               </div>
             )}
 
+            {/* Motivo de suspensión si aplica (US-21). Es opcional: sin motivo no se muestra el recuadro */}
+            {perfilDetalle.estado === 'SUSPENDIDO' && perfilDetalle.motivoSuspension && (
+              <div
+                style={{
+                  backgroundColor: estadoTonos.suspendido.background,
+                  border: `1px solid ${estadoTonos.suspendido.borderColor}`,
+                  borderRadius: 6,
+                  padding: '12px 14px',
+                  marginBottom: 16,
+                }}
+              >
+                <Typography.Text strong style={{ display: 'block', marginBottom: 4, fontSize: 13, color: estadoTonos.suspendido.color }}>
+                  Motivo de suspensión:
+                </Typography.Text>
+                <Typography.Text style={{ fontSize: 13, color: estadoTonos.suspendido.color }}>
+                  {perfilDetalle.motivoSuspension}
+                </Typography.Text>
+              </div>
+            )}
+
+            {/* US-21: suspender un perfil aprobado o reactivar uno suspendido */}
+            {perfilDetalle.estado === 'APROBADO' && (
+              <Flex style={{ marginTop: 20 }}>
+                <Button
+                  danger
+                  block
+                  style={{ fontWeight: 600 }}
+                  onClick={() => {
+                    setMotivoSuspension('');
+                    setModalSuspensionVisible(true);
+                  }}
+                >
+                  Suspender
+                </Button>
+              </Flex>
+            )}
+            {perfilDetalle.estado === 'SUSPENDIDO' && (
+              <Flex style={{ marginTop: 20 }}>
+                <Popconfirm
+                  title="Reactivar"
+                  description="Vuelve a operar con las habilitaciones por barrio que tenía antes de la suspensión."
+                  onConfirm={() => handleReactivar(perfilDetalle.id)}
+                  okText="Reactivar"
+                  cancelText="Cancelar"
+                  okButtonProps={{ loading: reactivarMutation.isPending }}
+                >
+                  <Button type="primary" block style={{ fontWeight: 600 }}>
+                    Reactivar
+                  </Button>
+                </Popconfirm>
+              </Flex>
+            )}
+
             {/* Acciones de aprobación / rechazo (US-20) */}
             {perfilDetalle.estado === 'PENDIENTE' && (
               <Flex gap={10} style={{ marginTop: 20 }}>
@@ -437,6 +523,59 @@ export function EmpresasPage() {
               {errorMotivo}
             </Typography.Text>
           )}
+        </div>
+      </Modal>
+
+      {/* Modal de suspensión (US-21): el motivo es opcional */}
+      <Modal
+        title={`Suspender ${perfilDetalle?.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista'}`}
+        open={modalSuspensionVisible}
+        onCancel={() => {
+          setModalSuspensionVisible(false);
+          setMotivoSuspension('');
+        }}
+        footer={[
+          <Button
+            key="cancel"
+            onClick={() => {
+              setModalSuspensionVisible(false);
+              setMotivoSuspension('');
+            }}
+          >
+            Cancelar
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            danger
+            loading={suspenderMutation.isPending}
+            onClick={handleConfirmarSuspension}
+          >
+            Suspender
+          </Button>,
+        ]}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+          No podrá iniciar sesión y sus trabajadores no podrán ingresar a ningún barrio. A los que estén adentro se
+          les registra el egreso automáticamente. Se puede reactivar más adelante.
+        </Typography.Paragraph>
+
+        <div>
+          <label
+            htmlFor="motivo-suspension"
+            style={{ display: 'block', fontWeight: 600, marginBottom: 6, fontSize: 13 }}
+          >
+            Motivo de suspensión (opcional)
+          </label>
+          <Input.TextArea
+            id="motivo-suspension"
+            rows={4}
+            value={motivoSuspension}
+            onChange={(e) => setMotivoSuspension(e.target.value)}
+            placeholder="Explicá el motivo de la suspensión..."
+            maxLength={500}
+            showCount
+          />
         </div>
       </Modal>
     </div>

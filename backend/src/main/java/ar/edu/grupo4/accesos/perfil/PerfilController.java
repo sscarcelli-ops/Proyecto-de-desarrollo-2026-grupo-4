@@ -5,6 +5,7 @@ import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
+import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -132,5 +133,26 @@ public class PerfilController {
         @Valid @RequestBody RechazarPerfilRequest request
     ) {
         return perfilService.rechazar(id, request);
+    }
+
+    /**
+     * US-21: suspende una Empresa o Monotributista aprobado. El motivo es opcional: el cuerpo puede no venir.
+     */
+    @PostMapping("/perfiles/{id}/suspender")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PerfilResponse suspender(
+        @PathVariable Long id,
+        @Valid @RequestBody(required = false) SuspenderPerfilRequest request
+    ) {
+        return perfilService.suspender(id, request);
+    }
+
+    /**
+     * US-21: reactiva una Empresa o Monotributista suspendido, con sus habilitaciones por barrio.
+     */
+    @PostMapping("/perfiles/{id}/reactivar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PerfilResponse reactivar(@PathVariable Long id) {
+        return perfilService.reactivar(id);
     }
 }

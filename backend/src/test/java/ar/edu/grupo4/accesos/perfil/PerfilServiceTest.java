@@ -4,9 +4,11 @@ import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.common.storage.FileStorageService;
+import ar.edu.grupo4.accesos.movimiento.MovimientoService;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
+import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
 import ar.edu.grupo4.accesos.usuario.Usuario;
 import ar.edu.grupo4.accesos.usuario.UsuarioService;
 import ar.edu.grupo4.accesos.trabajador.TrabajadorService;
@@ -33,6 +35,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -54,6 +58,9 @@ class PerfilServiceTest {
 
     @Mock
     private TrabajadorService trabajadorService;
+
+    @Mock
+    private MovimientoService movimientoService;
 
 
     @InjectMocks
@@ -659,5 +666,95 @@ class PerfilServiceTest {
         verify(trabajadorService).sincronizarDatosMonotributista(200L, "Paula Andrea", "Gómez");
         assertThat(res.nombre()).isEqualTo("Paula Andrea");
         assertThat(res.apellido()).isEqualTo("Gómez");
+    }
+    // ── US-21: Suspender y reactivar ─────────────────────────────────────────────────
+
+    private Perfil perfilEnEstado(Long id, EstadoPerfil estado) {
+        Perfil p = new Perfil();
+        p.setId(id);
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(estado);
+        p.setCuitCuil("30-71234567-1");
+        p.setRazonSocial("Limpiezas del Norte S.A.");
+        return p;
+    }
+
+    @Test
+    @DisplayName("US-21 CA-1 y CA-2: suspender un perfil aprobado lo deja Suspendido con el motivo y registra los egresos automáticos")
+    void suspender_aprobado_quedaSuspendidoYRegistraEgresos() {
+        Perfil p = perfilEnEstado(300L, EstadoPerfil.APROBADO);
+        when(perfilRepository.findByIdForUpdate(300L)).thenReturn(Optional.of(p));
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.suspender(300L, new SuspenderPerfilRequest("  Póliza adulterada  "));
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.SUSPENDIDO);
+        assertThat(res.motivoSuspension()).isEqualTo("Póliza adulterada");
+        verify(movimientoService).registrarEgresosAutomaticosDePerfil(300L,
+            "Egreso automático por suspensión de Empresa o Monotributista");
+    }
+
+    @Test
+    @DisplayName("US-21: el motivo de la suspensión es opcional")
+    void suspender_sinMotivo_quedaSuspendidoSinMotivo() {
+        Perfil p = perfilEnEstado(301L, EstadoPerfil.APROBADO);
+        when(perfilRepository.findByIdForUpdate(301L)).thenReturn(Optional.of(p));
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.suspender(301L, null);
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.SUSPENDIDO);
+        assertThat(res.motivoSuspension()).isNull();
+    }
+
+    @Test
+    @DisplayName("US-21: solo se suspende un perfil aprobado; no se registra ningún egreso")
+    void suspender_noAprobado_rechazaSinRegistrarEgresos() {
+        when(perfilRepository.findByIdForUpdate(302L))
+            .thenReturn(Optional.of(perfilEnEstado(302L, EstadoPerfil.PENDIENTE)));
+
+        assertThatThrownBy(() -> perfilService.suspender(302L, new SuspenderPerfilRequest(null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede suspender una Empresa o Monotributista aprobado");
+        verify(movimientoService, never()).registrarEgresosAutomaticosDePerfil(anyLong(), anyString());
+        verify(perfilRepository, never()).saveAndFlush(any(Perfil.class));
+    }
+
+    @Test
+    @DisplayName("US-21: suspender un perfil que no existe responde como inexistente")
+    void suspender_inexistente_lanzaNotFound() {
+        when(perfilRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> perfilService.suspender(999L, null)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(movimientoService);
+    }
+
+    @Test
+    @DisplayName("US-21 CA-4: reactivar vuelve a Aprobado sin tocar las habilitaciones por barrio ni el historial")
+    void reactivar_suspendido_vuelveAAprobado() {
+        Perfil p = perfilEnEstado(303L, EstadoPerfil.SUSPENDIDO);
+        p.setMotivoSuspension("Póliza adulterada");
+        when(perfilRepository.findByIdForUpdate(303L)).thenReturn(Optional.of(p));
+        when(perfilRepository.save(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.reactivar(303L);
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.APROBADO);
+        assertThat(res.motivoSuspension()).isNull();
+        verify(perfilRepository, never()).deshabilitarEnBarrio(anyLong(), anyLong());
+        verifyNoInteractions(movimientoService);
+    }
+
+    @Test
+    @DisplayName("US-21: solo se reactiva un perfil suspendido")
+    void reactivar_noSuspendido_rechaza() {
+        when(perfilRepository.findByIdForUpdate(304L))
+            .thenReturn(Optional.of(perfilEnEstado(304L, EstadoPerfil.APROBADO)));
+
+        assertThatThrownBy(() -> perfilService.reactivar(304L))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede reactivar una Empresa o Monotributista suspendido");
+        verify(perfilRepository, never()).save(any(Perfil.class));
     }
 }
