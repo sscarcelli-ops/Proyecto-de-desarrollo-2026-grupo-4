@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -257,6 +258,124 @@ class PerfilServiceTest {
     // =========================================================================
     // US-18 TESTS
     // =========================================================================
+
+    // ── US-09: Corregir y reenviar una solicitud rechazada ───────────────────────────
+
+    private Perfil rechazadaEmpresa() {
+        Perfil p = new Perfil();
+        p.setId(70L);
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(EstadoPerfil.RECHAZADO);
+        p.setCuitCuil("30-11223344-5");
+        p.setRazonSocial("Mi Empresa");
+        p.setTelefono("1122334455");
+        p.setConstanciaRuta("perfiles/10/constancia/vieja.pdf");
+        p.setMotivoRechazo("La razón social no coincide con la constancia");
+        return p;
+    }
+
+    private SolicitarPerfilRequest correccionEmpresa(String razonSocial, MockMultipartFile constancia) {
+        return new SolicitarPerfilRequest(
+            TipoPerfil.EMPRESA, "30-11223344-5", razonSocial, null, null, null, null, null, constancia);
+    }
+
+    @Test
+    @DisplayName("US-09 CA-2: corregir una solicitud rechazada la deja Pendiente, sin motivo y con los datos nuevos")
+    void reenviar_rechazada_vuelveAPendiente() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(false);
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.reenviar(10L, correccionEmpresa("  Mi Empresa S.A.  ", null));
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.PENDIENTE);
+        assertThat(res.razonSocial()).isEqualTo("Mi Empresa S.A.");
+        assertThat(res.motivoRechazo()).isNull();
+        assertThat(p.getResueltoEn()).isNull();
+        // Sin teléfono en la corrección: se borra (es opcional)
+        assertThat(res.telefono()).isNull();
+        // Sin archivo nuevo, queda la constancia anterior
+        assertThat(p.getConstanciaRuta()).isEqualTo("perfiles/10/constancia/vieja.pdf");
+        verify(fileStorageService, never()).guardar(any(), any());
+        verify(fileStorageService, never()).eliminar(any());
+    }
+
+    @Test
+    @DisplayName("US-09 CA-2: con una constancia nueva se guarda y se borra la anterior")
+    void reenviar_conConstanciaNueva_reemplazaLaAnterior() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(false);
+        when(fileStorageService.guardar(eq(constanciaPdf), any())).thenReturn("perfiles/10/constancia/nueva.pdf");
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", constanciaPdf));
+
+        verify(fileStorageService).validarPdf(constanciaPdf);
+        assertThat(p.getConstanciaRuta()).isEqualTo("perfiles/10/constancia/nueva.pdf");
+        verify(fileStorageService).eliminar("perfiles/10/constancia/vieja.pdf");
+    }
+
+    @Test
+    @DisplayName("US-09 CA-3: con datos inválidos no se reenvía y la solicitud sigue rechazada")
+    void reenviar_datosInvalidos_noReenvia() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        SolicitarPerfilRequest req = new SolicitarPerfilRequest(
+            TipoPerfil.EMPRESA, "30-ABC", "Mi Empresa S.A.", null, null, null, null, null, null);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, req))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Formato de CUIT no válido");
+        assertThat(p.getEstado()).isEqualTo(EstadoPerfil.RECHAZADO);
+        verify(perfilRepository, never()).saveAndFlush(any(Perfil.class));
+    }
+
+    @Test
+    @DisplayName("US-09 CA-3: un CUIT que ya tiene otra cuenta no se acepta (el propio sí)")
+    void reenviar_cuitDeOtraCuenta_rechaza() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(rechazadaEmpresa()));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(true);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Este CUIT ya se encuentra registrado");
+    }
+
+    @Test
+    @DisplayName("US-09: solo se reenvía una solicitud rechazada")
+    void reenviar_noRechazada_rechaza() {
+        Perfil p = rechazadaEmpresa();
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede corregir y reenviar una solicitud rechazada");
+    }
+
+    @Test
+    @DisplayName("US-09: al corregir no se puede cambiar de Empresa a Monotributista")
+    void reenviar_otroTipo_rechaza() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(rechazadaEmpresa()));
+        SolicitarPerfilRequest req = new SolicitarPerfilRequest(
+            TipoPerfil.MONOTRIBUTISTA, null, null, "20-30111222-3", "Ana", "Paz", "30111222", null, null);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, req))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("No se puede cambiar el tipo de perfil de la solicitud");
+    }
+
+    @Test
+    @DisplayName("US-09: una cuenta sin solicitud no tiene nada que reenviar")
+    void reenviar_sinSolicitud_lanzaNotFound() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(NotFoundException.class);
+    }
 
     @Test
     @DisplayName("US-18: listar perfiles paginados devuelve PageResponse")

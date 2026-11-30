@@ -36,6 +36,11 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
 
     boolean existsByDniTitularAndTipo(String dniTitular, TipoPerfil tipo);
 
+    /** US-09: lo mismo, sin contar la propia solicitud que se corrige (puede reenviar el mismo CUIT o DNI). */
+    boolean existsByCuitCuilAndIdNot(String cuitCuil, Long id);
+
+    boolean existsByDniTitularAndTipoAndIdNot(String dniTitular, TipoPerfil tipo, Long id);
+
     /**
      * US-18: Listado paginado de perfiles (Empresas y Monotributistas) para el Administrador.
      * Carga el usuario asociado para evitar consultas adicionales al mapear email e id de usuario.

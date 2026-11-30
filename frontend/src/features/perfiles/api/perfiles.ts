@@ -49,6 +49,22 @@ export function useSolicitarPerfil() {
   });
 }
 
+// US-09: corrige y reenvía la solicitud rechazada de la cuenta en sesión (vuelve a Pendiente)
+export function useReenviarSolicitud() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const res = await httpClient.put<PerfilResponse>('/perfil', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(MI_SOLICITUD_KEY, data);
+    },
+  });
+}
+
 // =========================================================================
 // US-18: Listado y Detalle de Empresas y Monotributistas (Admin)
 // =========================================================================

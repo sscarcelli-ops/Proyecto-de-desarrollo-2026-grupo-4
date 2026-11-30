@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,6 +50,19 @@ public class PerfilController {
     ) {
         Long usuarioId = Long.valueOf(jwt.getSubject());
         return perfilService.solicitar(usuarioId, request);
+    }
+
+    /**
+     * US-09: corrige y reenvía la solicitud rechazada de la cuenta en sesión. Mismos datos que US-03; la constancia
+     * es opcional (sin archivo, queda la anterior). La solicitud se busca por el usuario del token, nunca por un id.
+     */
+    @PutMapping(value = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PerfilResponse reenviar(
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @ModelAttribute SolicitarPerfilRequest request
+    ) {
+        Long usuarioId = Long.valueOf(jwt.getSubject());
+        return perfilService.reenviar(usuarioId, request);
     }
 
     /**

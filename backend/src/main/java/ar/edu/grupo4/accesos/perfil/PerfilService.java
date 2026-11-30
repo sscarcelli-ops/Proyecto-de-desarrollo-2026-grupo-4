@@ -21,6 +21,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.OffsetDateTime;
@@ -87,6 +89,78 @@ public class PerfilService {
             fileStorageService.eliminar(rutaArchivo);
             throw e;
         }
+    }
+
+    /**
+     * US-09: corrige y reenvía una solicitud rechazada (RF-33). Mismas validaciones que US-03; el tipo (Empresa o
+     * Monotributista) no cambia. La constancia es opcional: si no se sube otra, queda la que estaba. Vuelve a
+     * "Pendiente de aprobación" y se borra el motivo del rechazo anterior.
+     */
+    @Transactional
+    public PerfilResponse reenviar(Long usuarioId, SolicitarPerfilRequest request) {
+        Perfil perfil = perfilRepository.findByUsuarioId(usuarioId)
+            .orElseThrow(NotFoundException::new);
+
+        if (perfil.getEstado() != EstadoPerfil.RECHAZADO) {
+            throw new BusinessException("ESTADO_INVALIDO", "Solo se puede corregir y reenviar una solicitud rechazada");
+        }
+        if (request.tipo() != perfil.getTipo()) {
+            throw new BusinessException("TIPO_INVALIDO",
+                "No se puede cambiar el tipo de perfil de la solicitud", HttpStatus.BAD_REQUEST);
+        }
+
+        if (perfil.getTipo() == TipoPerfil.EMPRESA) {
+            completarEmpresa(perfil, request, perfil.getId());
+        } else {
+            completarMonotributista(perfil, request, perfil.getId());
+        }
+        // Al corregir se puede borrar el teléfono (es opcional)
+        perfil.setTelefono(request.telefono() != null && !request.telefono().isBlank()
+            ? request.telefono().trim()
+            : null);
+
+        // Constancia nueva solo si se subió otra. La anterior se borra recién cuando la corrección quedó guardada
+        String constanciaAnterior = null;
+        String constanciaNueva = null;
+        if (request.constancia() != null && !request.constancia().isEmpty()) {
+            fileStorageService.validarPdf(request.constancia());
+            constanciaNueva = fileStorageService.guardar(request.constancia(), "perfiles/" + usuarioId + "/constancia");
+            constanciaAnterior = perfil.getConstanciaRuta();
+            perfil.setConstanciaRuta(constanciaNueva);
+        }
+
+        perfil.setEstado(EstadoPerfil.PENDIENTE);
+        perfil.setMotivoRechazo(null);
+        perfil.setResueltoEn(null);
+
+        Perfil guardado;
+        try {
+            guardado = perfilRepository.saveAndFlush(perfil);
+        } catch (RuntimeException e) {
+            if (constanciaNueva != null) {
+                fileStorageService.eliminar(constanciaNueva);
+            }
+            throw e;
+        }
+        if (constanciaAnterior != null) {
+            borrarAlConfirmar(constanciaAnterior);
+        }
+        log.info("Perfil {} ({}) corregido y reenviado", perfil.getId(), perfil.getTipo());
+        return PerfilResponse.from(guardado);
+    }
+
+    /** Borra el archivo cuando la transacción se confirma: si algo falla después, la constancia anterior sigue. */
+    private void borrarAlConfirmar(String ruta) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            fileStorageService.eliminar(ruta);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                fileStorageService.eliminar(ruta);
+            }
+        });
     }
 
     /**
@@ -206,6 +280,28 @@ public class PerfilService {
     }
 
     private Perfil procesarEmpresa(Usuario usuario, SolicitarPerfilRequest request) {
+        Perfil p = new Perfil();
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        completarEmpresa(p, request, null);
+        return p;
+    }
+
+    private Perfil procesarMonotributista(Usuario usuario, SolicitarPerfilRequest request) {
+        Perfil p = new Perfil();
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.MONOTRIBUTISTA);
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        completarMonotributista(p, request, null);
+        return p;
+    }
+
+    /**
+     * Valida y carga los datos fiscales de una Empresa (US-03; también al corregir, US-09).
+     * idPropio: la solicitud que se corrige, para no contar su propio CUIT como repetido; null en una nueva.
+     */
+    private void completarEmpresa(Perfil p, SolicitarPerfilRequest request, Long idPropio) {
         if (request.cuit() == null || request.cuit().isBlank()) {
             throw new BusinessException("CAMPO_OBLIGATORIO", "El CUIT es obligatorio", HttpStatus.BAD_REQUEST);
         }
@@ -213,7 +309,10 @@ public class PerfilService {
         if (!PATTERN_CUIT_CUIL.matcher(request.cuit().trim()).matches()) {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de CUIT no válido", HttpStatus.BAD_REQUEST);
         }
-        if (perfilRepository.existsByCuitCuil(cuit)) {
+        boolean repetido = idPropio == null
+            ? perfilRepository.existsByCuitCuil(cuit)
+            : perfilRepository.existsByCuitCuilAndIdNot(cuit, idPropio);
+        if (repetido) {
             throw new BusinessException("CUIT_DUPLICADO", "Este CUIT ya se encuentra registrado");
         }
 
@@ -221,16 +320,15 @@ public class PerfilService {
             throw new BusinessException("CAMPO_OBLIGATORIO", "La razón social es obligatoria", HttpStatus.BAD_REQUEST);
         }
 
-        Perfil p = new Perfil();
-        p.setUsuario(usuario);
-        p.setTipo(TipoPerfil.EMPRESA);
-        p.setEstado(EstadoPerfil.PENDIENTE);
         p.setCuitCuil(cuit);
         p.setRazonSocial(request.razonSocial().trim());
-        return p;
     }
 
-    private Perfil procesarMonotributista(Usuario usuario, SolicitarPerfilRequest request) {
+    /**
+     * Valida y carga los datos de un Monotributista (US-03; también al corregir, US-09).
+     * idPropio: la solicitud que se corrige, para no contar su propio CUIL o DNI como repetido; null en una nueva.
+     */
+    private void completarMonotributista(Perfil p, SolicitarPerfilRequest request, Long idPropio) {
         if (request.cuil() == null || request.cuil().isBlank()) {
             throw new BusinessException("CAMPO_OBLIGATORIO", "El CUIL es obligatorio", HttpStatus.BAD_REQUEST);
         }
@@ -238,7 +336,10 @@ public class PerfilService {
         if (!PATTERN_CUIT_CUIL.matcher(request.cuil().trim()).matches()) {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de CUIL no válido", HttpStatus.BAD_REQUEST);
         }
-        if (perfilRepository.existsByCuitCuil(cuil)) {
+        boolean cuilRepetido = idPropio == null
+            ? perfilRepository.existsByCuitCuil(cuil)
+            : perfilRepository.existsByCuitCuilAndIdNot(cuil, idPropio);
+        if (cuilRepetido) {
             throw new BusinessException("CUIL_DUPLICADO", "Este CUIL ya se encuentra registrado");
         }
 
@@ -257,19 +358,17 @@ public class PerfilService {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de DNI no válido", HttpStatus.BAD_REQUEST);
         }
 
-        if (perfilRepository.existsByDniTitularAndTipo(dni, TipoPerfil.MONOTRIBUTISTA)) {
+        boolean dniRepetido = idPropio == null
+            ? perfilRepository.existsByDniTitularAndTipo(dni, TipoPerfil.MONOTRIBUTISTA)
+            : perfilRepository.existsByDniTitularAndTipoAndIdNot(dni, TipoPerfil.MONOTRIBUTISTA, idPropio);
+        if (dniRepetido) {
             throw new BusinessException("DNI_DUPLICADO", "Este DNI ya está asociado a un Monotributista");
         }
 
-        Perfil p = new Perfil();
-        p.setUsuario(usuario);
-        p.setTipo(TipoPerfil.MONOTRIBUTISTA);
-        p.setEstado(EstadoPerfil.PENDIENTE);
         p.setCuitCuil(cuil);
         p.setNombre(request.nombre().trim());
         p.setApellido(request.apellido().trim());
         p.setDniTitular(dni);
-        return p;
     }
 
     // ========================================================================================

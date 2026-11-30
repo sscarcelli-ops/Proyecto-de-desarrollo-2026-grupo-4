@@ -12,6 +12,7 @@ export const PATHS = {
   inicio: '/inicio',
   cambiarPassword: '/cambiar-contrasena', // US-07
   estadoSolicitud: '/estado-solicitud', // US-08
+  corregirSolicitud: '/corregir-solicitud', // US-09
   garita: '/garita', // US-37 a US-40 (Guardia)
   barrios: '/barrios', // US-10
   barrioNuevo: '/barrios/nuevo', // US-10
