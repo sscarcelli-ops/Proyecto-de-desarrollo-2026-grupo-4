@@ -24,6 +24,10 @@ import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 
 const ESTADOS: PerfilResponse['estado'][] = ['PENDIENTE', 'APROBADO', 'RECHAZADO', 'SUSPENDIDO'];
 
+// Los modales de rechazo y suspensión se abren desde el detalle. Como el detalle se vuelve a montar cada vez
+// que se abre (destroyOnHidden), con el mismo zIndex quedaba encima de ellos a partir de la segunda vez.
+const Z_INDEX_SOBRE_DETALLE = 1001;
+
 export function EmpresasPage() {
   const { message } = App.useApp();
   // Página, búsqueda y estado van en la dirección: al recargar, el listado sigue donde estaba
@@ -467,6 +471,7 @@ export function EmpresasPage() {
       <Modal
         title={`Rechazar ${perfilDetalle?.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista'}`}
         open={modalRechazoVisible}
+        zIndex={Z_INDEX_SOBRE_DETALLE}
         onCancel={() => {
           setModalRechazoVisible(false);
           setMotivoRechazo('');
@@ -530,6 +535,7 @@ export function EmpresasPage() {
       <Modal
         title={`Suspender ${perfilDetalle?.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista'}`}
         open={modalSuspensionVisible}
+        zIndex={Z_INDEX_SOBRE_DETALLE}
         onCancel={() => {
           setModalSuspensionVisible(false);
           setMotivoSuspension('');
