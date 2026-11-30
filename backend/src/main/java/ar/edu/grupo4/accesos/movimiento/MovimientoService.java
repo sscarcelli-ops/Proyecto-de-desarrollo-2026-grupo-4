@@ -1,9 +1,12 @@
 package ar.edu.grupo4.accesos.movimiento;
 
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -44,5 +47,21 @@ public class MovimientoService {
     @Transactional(readOnly = true)
     public List<EntidadFiltroResponse> listarEntidadesFiltro(Long barrioId) {
         return movimientoRepository.listarEntidadesDelBarrio(barrioId);
+    }
+
+    /**
+     * US-31 y US-46: historial propio de una Empresa o Monotributista (RI-02, RN-14). El perfil lo pasa el Controller
+     * desde UsuarioActual, así que solo se ven los movimientos de sus propios trabajadores.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(Long perfilId, MovimientoPropioFiltros filtros,
+                                                                           Pageable pageable) {
+        return movimientoRepository.consultarHistorialPropio(perfilId, filtros, pageable);
+    }
+
+    /** US-31: barrios donde el perfil está habilitado, para el filtro de barrio. */
+    @Transactional(readOnly = true)
+    public List<BarrioFiltroResponse> listarBarriosHabilitados(Long perfilId) {
+        return movimientoRepository.listarBarriosHabilitados(perfilId);
     }
 }

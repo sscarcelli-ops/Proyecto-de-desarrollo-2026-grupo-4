@@ -1,9 +1,12 @@
 package ar.edu.grupo4.accesos.movimiento;
 
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
+import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
@@ -63,5 +66,38 @@ class MovimientoServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).nombre()).isEqualTo("Limpiezas S.A.");
         verify(repository).listarEntidadesDelBarrio(barrioId);
+    }
+
+    @Test
+    @DisplayName("US-31/46: Delega el historial propio en el repositorio con el perfil y los filtros")
+    void consultarHistorialPropio_delegaEnRepositorio() {
+        Long perfilId = 5L;
+        MovimientoPropioFiltros filtros = new MovimientoPropioFiltros(
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 15), "30111222", 1L);
+        Pageable pageable = PageRequest.of(0, 10);
+
+        MovimientoPropioResponse mov = new MovimientoPropioResponse(
+                100L, OffsetDateTime.now(), "INGRESO", "Juan", "Pérez", "30111222", "Los Álamos", null);
+        PageResponse<MovimientoPropioResponse> pagina = new PageResponse<>(List.of(mov), 0, 10, 1, 1);
+        when(repository.consultarHistorialPropio(perfilId, filtros, pageable)).thenReturn(pagina);
+
+        PageResponse<MovimientoPropioResponse> result = service.consultarHistorialPropio(perfilId, filtros, pageable);
+
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).barrioNombre()).isEqualTo("Los Álamos");
+        verify(repository).consultarHistorialPropio(perfilId, filtros, pageable);
+    }
+
+    @Test
+    @DisplayName("US-31: Delega los barrios habilitados del perfil en el repositorio")
+    void listarBarriosHabilitados_delegaEnRepositorio() {
+        List<BarrioFiltroResponse> barrios = List.of(
+                new BarrioFiltroResponse(1L, "Los Álamos"), new BarrioFiltroResponse(2L, "Los Robles"));
+        when(repository.listarBarriosHabilitados(5L)).thenReturn(barrios);
+
+        List<BarrioFiltroResponse> result = service.listarBarriosHabilitados(5L);
+
+        assertThat(result).extracting(BarrioFiltroResponse::nombre).containsExactly("Los Álamos", "Los Robles");
+        verify(repository).listarBarriosHabilitados(5L);
     }
 }

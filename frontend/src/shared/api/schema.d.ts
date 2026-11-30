@@ -634,6 +634,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/propio/movimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultarHistorialPropio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/propio/movimientos/barrios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listarBarriosHabilitados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ping": {
         parameters: {
             query?: never;
@@ -1133,6 +1165,34 @@ export interface components {
             totalElements: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        MovimientoPropioResponse: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            fechaHora: string;
+            tipo: string;
+            trabajadorNombre: string;
+            trabajadorApellido: string;
+            trabajadorDni: string;
+            barrioNombre: string;
+            motivo: string;
+        };
+        PageResponseMovimientoPropioResponse: {
+            content: components["schemas"]["MovimientoPropioResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        BarrioFiltroResponse: {
+            /** Format: int64 */
+            id: number;
+            nombre: string;
         };
         PingResponse: {
             status: string;
@@ -2511,6 +2571,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    consultarHistorialPropio: {
+        parameters: {
+            query: {
+                desde?: string;
+                hasta?: string;
+                dni?: string;
+                barrioId?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseMovimientoPropioResponse"];
+                };
+            };
+        };
+    };
+    listarBarriosHabilitados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BarrioFiltroResponse"][];
                 };
             };
         };

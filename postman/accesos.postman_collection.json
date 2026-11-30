@@ -3002,6 +3002,35 @@
             },
             "description": "US-36: Empresas y Monotributistas con algún movimiento en el barrio, para el filtro."
           }
+        },
+        {
+          "name": "Historial propio de una Empresa (no es del Operador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ]
+            }
+          }
         }
       ]
     },
@@ -3759,6 +3788,192 @@
               ]
             }
           }
+        },
+        {
+          "name": "Historial de accesos propio (US-31)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Viene paginado\", () => pm.expect(pm.response.json()).to.have.property(\"totalElements\"));",
+                  "",
+                  "pm.test(\"Cada movimiento dice en qué barrio fue\", () => pm.response.json().content.forEach((m) => pm.expect(m).to.have.property(\"barrioNombre\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial propio por DNI",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Solo movimientos de ese DNI\", () => pm.response.json().content.forEach((m) => pm.expect(m.trabajadorDni).to.eql(\"30111222\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos?dni=30111222",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30111222"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial propio con DNI inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Marca el campo dni\", () => pm.expect(pm.response.json().errors.map((e) => e.field)).to.include(\"dni\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos?dni=30a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30a"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial propio ordenado por un campo no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"ORDEN_INVALIDO\", () => pm.expect(pm.response.json().code).to.eql(\"ORDEN_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos?sort=trabajadorDni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "trabajadorDni"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Barrios habilitados para el filtro del historial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Es una lista de barrios\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos/barrios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos",
+                "barrios"
+              ]
+            }
+          }
         }
       ]
     },
@@ -4134,6 +4349,47 @@
                 "monotributista",
                 "perfil",
                 "foto"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mi historial de accesos (US-46)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Viene paginado\", () => pm.expect(pm.response.json()).to.have.property(\"totalElements\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/movimientos?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
               ]
             }
           }
