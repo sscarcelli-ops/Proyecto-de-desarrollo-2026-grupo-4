@@ -59,10 +59,15 @@ public class TrabajadorService {
     public TrabajadorResponse crear(TrabajadorRequest request) {
         Long perfilId = usuarioActual.perfilIdAprobado();
 
-        if (trabajadorRepository.existsByPerfilIdAndDniIgnoreCase(perfilId, request.dni())) {
-            throw new BusinessException("TRABAJADOR_DUPLICADO",
-                "Este trabajador ya está registrado en tu empresa.");
-        }
+        trabajadorRepository.findByPerfilIdAndDniIgnoreCase(perfilId, request.dni().trim())
+            .ifPresent(existente -> {
+                if (existente.estaDadoDeBaja()) {
+                    throw new BusinessException("TRABAJADOR_DUPLICADO",
+                        "Este trabajador está dado de baja en tu empresa. Para volver a habilitarlo, activá \"Mostrar dados de baja\" en el listado y usá \"Reincorporar\".");
+                }
+                throw new BusinessException("TRABAJADOR_DUPLICADO",
+                    "Este trabajador ya está registrado en tu empresa.");
+            });
 
         Trabajador trabajador = new Trabajador();
         trabajador.setPerfilId(perfilId);

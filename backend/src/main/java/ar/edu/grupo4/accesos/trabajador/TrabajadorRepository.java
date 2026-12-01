@@ -85,6 +85,6 @@ public interface TrabajadorRepository extends JpaRepository<Trabajador, Long> {
     @EntityGraph(attributePaths = "documentos")
     Optional<Trabajador> findFirstByPerfilId(Long perfilId);
 
-    /** Verificar DNI duplicado dentro del mismo perfil antes del alta (US-25, RN-11). */
-    boolean existsByPerfilIdAndDniIgnoreCase(Long perfilId, String dni);
+    /** Buscar trabajador por perfil y DNI antes del alta, para distinguir activos de dados de baja (US-25, US-27, RN-11). */
+    Optional<Trabajador> findByPerfilIdAndDniIgnoreCase(Long perfilId, String dni);
 }
