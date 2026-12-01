@@ -42,6 +42,27 @@ public class MovimientoRepository {
     }
 
     /**
+     * US-21: registra un EGRESO automático (sin Guardia, con motivo) por cada trabajador del perfil que tiene un
+     * ingreso abierto, en cualquier barrio: su último movimiento en ese barrio es un INGRESO. Solo los trabajadores de
+     * ese perfil: si la misma persona está cargada por otra Empresa, ese otro registro no se toca (RN-08, RN-11).
+     * Devuelve cuántos egresos registró.
+     */
+    public int registrarEgresosAutomaticosDePerfil(Long perfilId, String motivo) {
+        return jdbc.update("""
+            INSERT INTO movimiento (trabajador_id, barrio_id, guardia_id, tipo, motivo)
+            SELECT u.trabajador_id, u.barrio_id, NULL, 'EGRESO', ?::varchar
+            FROM (
+                SELECT DISTINCT ON (m.trabajador_id, m.barrio_id) m.trabajador_id, m.barrio_id, m.tipo
+                FROM movimiento m
+                JOIN trabajador t ON t.id = m.trabajador_id
+                WHERE t.perfil_id = ?
+                ORDER BY m.trabajador_id, m.barrio_id, m.fecha_hora DESC, m.id DESC
+            ) u
+            WHERE u.tipo = 'INGRESO'
+            """, motivo, perfilId);
+    }
+
+    /**
      * US-36: Consulta paginada del historial de accesos del barrio con filtros opcionales (fechas, DNI, empresa).
      * Ordenado cronológicamente descendente (del más reciente al más antiguo).
      */

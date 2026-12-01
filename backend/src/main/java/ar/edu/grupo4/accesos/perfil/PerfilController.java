@@ -5,6 +5,7 @@ import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
+import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -49,6 +51,19 @@ public class PerfilController {
     ) {
         Long usuarioId = Long.valueOf(jwt.getSubject());
         return perfilService.solicitar(usuarioId, request);
+    }
+
+    /**
+     * US-09: corrige y reenvía la solicitud rechazada de la cuenta en sesión. Mismos datos que US-03; la constancia
+     * es opcional (sin archivo, queda la anterior). La solicitud se busca por el usuario del token, nunca por un id.
+     */
+    @PutMapping(value = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PerfilResponse reenviar(
+        @AuthenticationPrincipal Jwt jwt,
+        @Valid @ModelAttribute SolicitarPerfilRequest request
+    ) {
+        Long usuarioId = Long.valueOf(jwt.getSubject());
+        return perfilService.reenviar(usuarioId, request);
     }
 
     /**
@@ -118,5 +133,26 @@ public class PerfilController {
         @Valid @RequestBody RechazarPerfilRequest request
     ) {
         return perfilService.rechazar(id, request);
+    }
+
+    /**
+     * US-21: suspende una Empresa o Monotributista aprobado. El motivo es opcional: el cuerpo puede no venir.
+     */
+    @PostMapping("/perfiles/{id}/suspender")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PerfilResponse suspender(
+        @PathVariable Long id,
+        @Valid @RequestBody(required = false) SuspenderPerfilRequest request
+    ) {
+        return perfilService.suspender(id, request);
+    }
+
+    /**
+     * US-21: reactiva una Empresa o Monotributista suspendido, con sus habilitaciones por barrio.
+     */
+    @PostMapping("/perfiles/{id}/reactivar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PerfilResponse reactivar(@PathVariable Long id) {
+        return perfilService.reactivar(id);
     }
 }

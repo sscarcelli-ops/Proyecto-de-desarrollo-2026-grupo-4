@@ -1,9 +1,11 @@
 package ar.edu.grupo4.accesos.perfil;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,11 +32,24 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
 
     Optional<Perfil> findByUsuarioId(Long usuarioId);
 
+    /**
+     * US-21: trae el perfil bloqueándolo (SELECT ... FOR UPDATE), así dos Administradores no lo suspenden y reactivan
+     * a la vez: el segundo espera a que termine el primero y ve el estado ya cambiado.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Perfil p where p.id = :id")
+    Optional<Perfil> findByIdForUpdate(@Param("id") Long id);
+
     boolean existsByUsuarioId(Long usuarioId);
 
     boolean existsByCuitCuil(String cuitCuil);
 
     boolean existsByDniTitularAndTipo(String dniTitular, TipoPerfil tipo);
+
+    /** US-09: lo mismo, sin contar la propia solicitud que se corrige (puede reenviar el mismo CUIT o DNI). */
+    boolean existsByCuitCuilAndIdNot(String cuitCuil, Long id);
+
+    boolean existsByDniTitularAndTipoAndIdNot(String dniTitular, TipoPerfil tipo, Long id);
 
     /**
      * US-18: Listado paginado de perfiles (Empresas y Monotributistas) para el Administrador.

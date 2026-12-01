@@ -4,9 +4,11 @@ import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.common.storage.FileStorageService;
+import ar.edu.grupo4.accesos.movimiento.MovimientoService;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
+import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
 import ar.edu.grupo4.accesos.usuario.Usuario;
 import ar.edu.grupo4.accesos.usuario.UsuarioService;
 import ar.edu.grupo4.accesos.trabajador.TrabajadorService;
@@ -33,8 +35,11 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -53,6 +58,9 @@ class PerfilServiceTest {
 
     @Mock
     private TrabajadorService trabajadorService;
+
+    @Mock
+    private MovimientoService movimientoService;
 
 
     @InjectMocks
@@ -257,6 +265,124 @@ class PerfilServiceTest {
     // =========================================================================
     // US-18 TESTS
     // =========================================================================
+
+    // ── US-09: Corregir y reenviar una solicitud rechazada ───────────────────────────
+
+    private Perfil rechazadaEmpresa() {
+        Perfil p = new Perfil();
+        p.setId(70L);
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(EstadoPerfil.RECHAZADO);
+        p.setCuitCuil("30-11223344-5");
+        p.setRazonSocial("Mi Empresa");
+        p.setTelefono("1122334455");
+        p.setConstanciaRuta("perfiles/10/constancia/vieja.pdf");
+        p.setMotivoRechazo("La razón social no coincide con la constancia");
+        return p;
+    }
+
+    private SolicitarPerfilRequest correccionEmpresa(String razonSocial, MockMultipartFile constancia) {
+        return new SolicitarPerfilRequest(
+            TipoPerfil.EMPRESA, "30-11223344-5", razonSocial, null, null, null, null, null, constancia);
+    }
+
+    @Test
+    @DisplayName("US-09 CA-2: corregir una solicitud rechazada la deja Pendiente, sin motivo y con los datos nuevos")
+    void reenviar_rechazada_vuelveAPendiente() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(false);
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.reenviar(10L, correccionEmpresa("  Mi Empresa S.A.  ", null));
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.PENDIENTE);
+        assertThat(res.razonSocial()).isEqualTo("Mi Empresa S.A.");
+        assertThat(res.motivoRechazo()).isNull();
+        assertThat(p.getResueltoEn()).isNull();
+        // Sin teléfono en la corrección: se borra (es opcional)
+        assertThat(res.telefono()).isNull();
+        // Sin archivo nuevo, queda la constancia anterior
+        assertThat(p.getConstanciaRuta()).isEqualTo("perfiles/10/constancia/vieja.pdf");
+        verify(fileStorageService, never()).guardar(any(), any());
+        verify(fileStorageService, never()).eliminar(any());
+    }
+
+    @Test
+    @DisplayName("US-09 CA-2: con una constancia nueva se guarda y se borra la anterior")
+    void reenviar_conConstanciaNueva_reemplazaLaAnterior() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(false);
+        when(fileStorageService.guardar(eq(constanciaPdf), any())).thenReturn("perfiles/10/constancia/nueva.pdf");
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", constanciaPdf));
+
+        verify(fileStorageService).validarPdf(constanciaPdf);
+        assertThat(p.getConstanciaRuta()).isEqualTo("perfiles/10/constancia/nueva.pdf");
+        verify(fileStorageService).eliminar("perfiles/10/constancia/vieja.pdf");
+    }
+
+    @Test
+    @DisplayName("US-09 CA-3: con datos inválidos no se reenvía y la solicitud sigue rechazada")
+    void reenviar_datosInvalidos_noReenvia() {
+        Perfil p = rechazadaEmpresa();
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+        SolicitarPerfilRequest req = new SolicitarPerfilRequest(
+            TipoPerfil.EMPRESA, "30-ABC", "Mi Empresa S.A.", null, null, null, null, null, null);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, req))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Formato de CUIT no válido");
+        assertThat(p.getEstado()).isEqualTo(EstadoPerfil.RECHAZADO);
+        verify(perfilRepository, never()).saveAndFlush(any(Perfil.class));
+    }
+
+    @Test
+    @DisplayName("US-09 CA-3: un CUIT que ya tiene otra cuenta no se acepta (el propio sí)")
+    void reenviar_cuitDeOtraCuenta_rechaza() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(rechazadaEmpresa()));
+        when(perfilRepository.existsByCuitCuilAndIdNot("30-11223344-5", 70L)).thenReturn(true);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Este CUIT ya se encuentra registrado");
+    }
+
+    @Test
+    @DisplayName("US-09: solo se reenvía una solicitud rechazada")
+    void reenviar_noRechazada_rechaza() {
+        Perfil p = rechazadaEmpresa();
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(p));
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede corregir y reenviar una solicitud rechazada");
+    }
+
+    @Test
+    @DisplayName("US-09: al corregir no se puede cambiar de Empresa a Monotributista")
+    void reenviar_otroTipo_rechaza() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.of(rechazadaEmpresa()));
+        SolicitarPerfilRequest req = new SolicitarPerfilRequest(
+            TipoPerfil.MONOTRIBUTISTA, null, null, "20-30111222-3", "Ana", "Paz", "30111222", null, null);
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, req))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("No se puede cambiar el tipo de perfil de la solicitud");
+    }
+
+    @Test
+    @DisplayName("US-09: una cuenta sin solicitud no tiene nada que reenviar")
+    void reenviar_sinSolicitud_lanzaNotFound() {
+        when(perfilRepository.findByUsuarioId(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> perfilService.reenviar(10L, correccionEmpresa("Mi Empresa S.A.", null)))
+            .isInstanceOf(NotFoundException.class);
+    }
 
     @Test
     @DisplayName("US-18: listar perfiles paginados devuelve PageResponse")
@@ -540,5 +666,95 @@ class PerfilServiceTest {
         verify(trabajadorService).sincronizarDatosMonotributista(200L, "Paula Andrea", "Gómez");
         assertThat(res.nombre()).isEqualTo("Paula Andrea");
         assertThat(res.apellido()).isEqualTo("Gómez");
+    }
+    // ── US-21: Suspender y reactivar ─────────────────────────────────────────────────
+
+    private Perfil perfilEnEstado(Long id, EstadoPerfil estado) {
+        Perfil p = new Perfil();
+        p.setId(id);
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(estado);
+        p.setCuitCuil("30-71234567-1");
+        p.setRazonSocial("Limpiezas del Norte S.A.");
+        return p;
+    }
+
+    @Test
+    @DisplayName("US-21 CA-1 y CA-2: suspender un perfil aprobado lo deja Suspendido con el motivo y registra los egresos automáticos")
+    void suspender_aprobado_quedaSuspendidoYRegistraEgresos() {
+        Perfil p = perfilEnEstado(300L, EstadoPerfil.APROBADO);
+        when(perfilRepository.findByIdForUpdate(300L)).thenReturn(Optional.of(p));
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.suspender(300L, new SuspenderPerfilRequest("  Póliza adulterada  "));
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.SUSPENDIDO);
+        assertThat(res.motivoSuspension()).isEqualTo("Póliza adulterada");
+        verify(movimientoService).registrarEgresosAutomaticosDePerfil(300L,
+            "Egreso automático por suspensión de Empresa o Monotributista");
+    }
+
+    @Test
+    @DisplayName("US-21: el motivo de la suspensión es opcional")
+    void suspender_sinMotivo_quedaSuspendidoSinMotivo() {
+        Perfil p = perfilEnEstado(301L, EstadoPerfil.APROBADO);
+        when(perfilRepository.findByIdForUpdate(301L)).thenReturn(Optional.of(p));
+        when(perfilRepository.saveAndFlush(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.suspender(301L, null);
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.SUSPENDIDO);
+        assertThat(res.motivoSuspension()).isNull();
+    }
+
+    @Test
+    @DisplayName("US-21: solo se suspende un perfil aprobado; no se registra ningún egreso")
+    void suspender_noAprobado_rechazaSinRegistrarEgresos() {
+        when(perfilRepository.findByIdForUpdate(302L))
+            .thenReturn(Optional.of(perfilEnEstado(302L, EstadoPerfil.PENDIENTE)));
+
+        assertThatThrownBy(() -> perfilService.suspender(302L, new SuspenderPerfilRequest(null)))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede suspender una Empresa o Monotributista aprobado");
+        verify(movimientoService, never()).registrarEgresosAutomaticosDePerfil(anyLong(), anyString());
+        verify(perfilRepository, never()).saveAndFlush(any(Perfil.class));
+    }
+
+    @Test
+    @DisplayName("US-21: suspender un perfil que no existe responde como inexistente")
+    void suspender_inexistente_lanzaNotFound() {
+        when(perfilRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> perfilService.suspender(999L, null)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(movimientoService);
+    }
+
+    @Test
+    @DisplayName("US-21 CA-4: reactivar vuelve a Aprobado sin tocar las habilitaciones por barrio ni el historial")
+    void reactivar_suspendido_vuelveAAprobado() {
+        Perfil p = perfilEnEstado(303L, EstadoPerfil.SUSPENDIDO);
+        p.setMotivoSuspension("Póliza adulterada");
+        when(perfilRepository.findByIdForUpdate(303L)).thenReturn(Optional.of(p));
+        when(perfilRepository.save(any(Perfil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PerfilResponse res = perfilService.reactivar(303L);
+
+        assertThat(res.estado()).isEqualTo(EstadoPerfil.APROBADO);
+        assertThat(res.motivoSuspension()).isNull();
+        verify(perfilRepository, never()).deshabilitarEnBarrio(anyLong(), anyLong());
+        verifyNoInteractions(movimientoService);
+    }
+
+    @Test
+    @DisplayName("US-21: solo se reactiva un perfil suspendido")
+    void reactivar_noSuspendido_rechaza() {
+        when(perfilRepository.findByIdForUpdate(304L))
+            .thenReturn(Optional.of(perfilEnEstado(304L, EstadoPerfil.APROBADO)));
+
+        assertThatThrownBy(() -> perfilService.reactivar(304L))
+            .isInstanceOf(BusinessException.class)
+            .hasMessage("Solo se puede reactivar una Empresa o Monotributista suspendido");
+        verify(perfilRepository, never()).save(any(Perfil.class));
     }
 }

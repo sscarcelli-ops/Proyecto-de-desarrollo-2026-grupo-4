@@ -2152,7 +2152,7 @@
     },
     {
       "name": "5. Administrador - Perfiles",
-      "description": "Revisión de solicitudes: listado con filtro, detalle, constancia, aprobar y rechazar.",
+      "description": "Revisión de solicitudes: listado con filtro, detalle, constancia, aprobar y rechazar. Suspender y reactivar (US-21) y corregir y reenviar una solicitud rechazada (US-09).",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -2413,6 +2413,506 @@
                 "perfiles",
                 "{{perfilNuevoId}}",
                 "aprobar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspender perfil (US-21)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Queda suspendido con el motivo\", () => {",
+                  "    pm.expect(r.estado).to.eql(\"SUSPENDIDO\");",
+                  "    pm.expect(r.motivoSuspension).to.eql(\"Documentación en revisión\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfiles/{{perfilNuevoId}}/suspender",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles",
+                "{{perfilNuevoId}}",
+                "suspender"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Documentación en revisión\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "La cuenta suspendida no puede operar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Código de error CUENTA_SUSPENDIDA\", () => pm.expect(pm.response.json().code).to.eql(\"CUENTA_SUSPENDIDA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNuevo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspender un perfil ya suspendido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422));",
+                  "",
+                  "pm.test(\"Código de error ESTADO_INVALIDO\", () => pm.expect(pm.response.json().code).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfiles/{{perfilNuevoId}}/suspender",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles",
+                "{{perfilNuevoId}}",
+                "suspender"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suspender sin ser Administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfiles/{{perfilNuevoId}}/suspender",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles",
+                "{{perfilNuevoId}}",
+                "suspender"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reactivar perfil (US-21)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Vuelve a aprobado, sin motivo de suspensión\", () => {",
+                  "    pm.expect(r.estado).to.eql(\"APROBADO\");",
+                  "    pm.expect(r.motivoSuspension).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfiles/{{perfilNuevoId}}/reactivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles",
+                "{{perfilNuevoId}}",
+                "reactivar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrarse (para corregir la solicitud)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set(\"tokenCorrige\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"empresa.corrige{{sufijo}}@prueba.test\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Solicitar perfil Empresa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.collectionVariables.set(\"perfilCorrigeId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfil"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "EMPRESA",
+                  "type": "text"
+                },
+                {
+                  "key": "cuit",
+                  "value": "30-5{{sufijo}}0-1",
+                  "type": "text"
+                },
+                {
+                  "key": "razonSocial",
+                  "value": "Postman Corrige",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "1145550002",
+                  "type": "text"
+                },
+                {
+                  "key": "constancia",
+                  "type": "file",
+                  "src": "archivos/constancia.pdf"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCorrige}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Multipart con la constancia (postman/archivos/constancia.pdf)."
+          }
+        },
+        {
+          "name": "Rechazar solicitud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Queda rechazada\", () => pm.expect(pm.response.json().estado).to.eql(\"RECHAZADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfiles/{{perfilCorrigeId}}/rechazar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles",
+                "{{perfilCorrigeId}}",
+                "rechazar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"La razón social no coincide con la constancia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Corregir y reenviar solicitud (US-09)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Vuelve a pendiente, corregida y sin el motivo del rechazo\", () => {",
+                  "    pm.expect(r.estado).to.eql(\"PENDIENTE\");",
+                  "    pm.expect(r.razonSocial).to.eql(\"Postman Corrige SRL\");",
+                  "    pm.expect(r.motivoRechazo).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfil"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "EMPRESA",
+                  "type": "text"
+                },
+                {
+                  "key": "cuit",
+                  "value": "30-5{{sufijo}}0-1",
+                  "type": "text"
+                },
+                {
+                  "key": "razonSocial",
+                  "value": "Postman Corrige SRL",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "1145550002",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCorrige}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Sin constancia nueva: queda la que ya había cargado."
+          }
+        },
+        {
+          "name": "Reenviar una solicitud que no está rechazada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 422\", () => pm.response.to.have.status(422));",
+                  "",
+                  "pm.test(\"Código de error ESTADO_INVALIDO\", () => pm.expect(pm.response.json().code).to.eql(\"ESTADO_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/perfil",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfil"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "tipo",
+                  "value": "EMPRESA",
+                  "type": "text"
+                },
+                {
+                  "key": "cuit",
+                  "value": "30-5{{sufijo}}0-1",
+                  "type": "text"
+                },
+                {
+                  "key": "razonSocial",
+                  "value": "Postman Corrige SRL",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "1145550002",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCorrige}}",
+                  "type": "string"
+                }
               ]
             }
           }
@@ -4821,6 +5321,14 @@
     },
     {
       "key": "trabajadorGaritaId",
+      "value": ""
+    },
+    {
+      "key": "tokenCorrige",
+      "value": ""
+    },
+    {
+      "key": "perfilCorrigeId",
       "value": ""
     }
   ]

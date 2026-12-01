@@ -76,7 +76,11 @@ export const router = createBrowserRouter([
               { path: PATHS.solicitarPerfil, element: <SolicitarPerfilPage /> },
               {
                 element: <RequireSolicitud />,
-                children: [{ path: PATHS.estadoSolicitud, element: <EstadoSolicitudPage /> }],
+                children: [
+                  { path: PATHS.estadoSolicitud, element: <EstadoSolicitudPage /> },
+                  // US-09: el mismo formulario de US-03, con los datos de la solicitud rechazada
+                  { path: PATHS.corregirSolicitud, element: <SolicitarPerfilPage correccion /> },
+                ],
               },
             ],
           },

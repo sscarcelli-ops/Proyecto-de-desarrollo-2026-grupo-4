@@ -4,9 +4,11 @@ import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.common.storage.FileStorageService;
+import ar.edu.grupo4.accesos.movimiento.MovimientoService;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
+import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
 import ar.edu.grupo4.accesos.usuario.Usuario;
 import ar.edu.grupo4.accesos.usuario.UsuarioService;
 import ar.edu.grupo4.accesos.trabajador.TrabajadorService;
@@ -21,6 +23,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.OffsetDateTime;
@@ -38,6 +42,10 @@ public class PerfilService {
     private final UsuarioService usuarioService;
     private final FileStorageService fileStorageService;
     private final TrabajadorService trabajadorService;
+    private final MovimientoService movimientoService;
+
+    /** US-21: motivo de los egresos que se registran solos al suspender (RF-06). */
+    static final String MOTIVO_EGRESO_SUSPENSION = "Egreso automático por suspensión de Empresa o Monotributista";
 
     /**
      * US-03: Solicita perfil de Empresa o Monotributista para el usuario autenticado.
@@ -87,6 +95,78 @@ public class PerfilService {
             fileStorageService.eliminar(rutaArchivo);
             throw e;
         }
+    }
+
+    /**
+     * US-09: corrige y reenvía una solicitud rechazada (RF-33). Mismas validaciones que US-03; el tipo (Empresa o
+     * Monotributista) no cambia. La constancia es opcional: si no se sube otra, queda la que estaba. Vuelve a
+     * "Pendiente de aprobación" y se borra el motivo del rechazo anterior.
+     */
+    @Transactional
+    public PerfilResponse reenviar(Long usuarioId, SolicitarPerfilRequest request) {
+        Perfil perfil = perfilRepository.findByUsuarioId(usuarioId)
+            .orElseThrow(NotFoundException::new);
+
+        if (perfil.getEstado() != EstadoPerfil.RECHAZADO) {
+            throw new BusinessException("ESTADO_INVALIDO", "Solo se puede corregir y reenviar una solicitud rechazada");
+        }
+        if (request.tipo() != perfil.getTipo()) {
+            throw new BusinessException("TIPO_INVALIDO",
+                "No se puede cambiar el tipo de perfil de la solicitud", HttpStatus.BAD_REQUEST);
+        }
+
+        if (perfil.getTipo() == TipoPerfil.EMPRESA) {
+            completarEmpresa(perfil, request, perfil.getId());
+        } else {
+            completarMonotributista(perfil, request, perfil.getId());
+        }
+        // Al corregir se puede borrar el teléfono (es opcional)
+        perfil.setTelefono(request.telefono() != null && !request.telefono().isBlank()
+            ? request.telefono().trim()
+            : null);
+
+        // Constancia nueva solo si se subió otra. La anterior se borra recién cuando la corrección quedó guardada
+        String constanciaAnterior = null;
+        String constanciaNueva = null;
+        if (request.constancia() != null && !request.constancia().isEmpty()) {
+            fileStorageService.validarPdf(request.constancia());
+            constanciaNueva = fileStorageService.guardar(request.constancia(), "perfiles/" + usuarioId + "/constancia");
+            constanciaAnterior = perfil.getConstanciaRuta();
+            perfil.setConstanciaRuta(constanciaNueva);
+        }
+
+        perfil.setEstado(EstadoPerfil.PENDIENTE);
+        perfil.setMotivoRechazo(null);
+        perfil.setResueltoEn(null);
+
+        Perfil guardado;
+        try {
+            guardado = perfilRepository.saveAndFlush(perfil);
+        } catch (RuntimeException e) {
+            if (constanciaNueva != null) {
+                fileStorageService.eliminar(constanciaNueva);
+            }
+            throw e;
+        }
+        if (constanciaAnterior != null) {
+            borrarAlConfirmar(constanciaAnterior);
+        }
+        log.info("Perfil {} ({}) corregido y reenviado", perfil.getId(), perfil.getTipo());
+        return PerfilResponse.from(guardado);
+    }
+
+    /** Borra el archivo cuando la transacción se confirma: si algo falla después, la constancia anterior sigue. */
+    private void borrarAlConfirmar(String ruta) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            fileStorageService.eliminar(ruta);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                fileStorageService.eliminar(ruta);
+            }
+        });
     }
 
     /**
@@ -205,7 +285,79 @@ public class PerfilService {
         return PerfilResponse.from(guardado);
     }
 
+    /**
+     * US-21: suspende una Empresa o Monotributista aprobado, con un motivo opcional (RF-06). En la misma transacción
+     * registra el egreso automático de sus trabajadores que estaban adentro de algún barrio.
+     * No se borra nada: el rol, las habilitaciones por barrio, los trabajadores y el historial quedan como estaban.
+     * Lo que impide operar es el estado: el login, el filtro de cada petición (con el token vigente) y la garita
+     * leen perfil.estado y responden "suspendida" sin tocar ese código.
+     */
+    @Transactional
+    public PerfilResponse suspender(Long id, SuspenderPerfilRequest request) {
+        // Bloqueado: si otro Administrador lo está suspendiendo o reactivando, espera y ve el estado nuevo
+        Perfil perfil = perfilRepository.findByIdForUpdate(id)
+            .orElseThrow(NotFoundException::new);
+
+        if (perfil.getEstado() != EstadoPerfil.APROBADO) {
+            throw new BusinessException("ESTADO_INVALIDO", "Solo se puede suspender una Empresa o Monotributista aprobado");
+        }
+
+        String motivo = request != null && request.motivo() != null && !request.motivo().isBlank()
+            ? request.motivo().trim()
+            : null;
+        perfil.setEstado(EstadoPerfil.SUSPENDIDO);
+        perfil.setMotivoSuspension(motivo);
+        Perfil guardado = perfilRepository.saveAndFlush(perfil);
+
+        int egresos = movimientoService.registrarEgresosAutomaticosDePerfil(id, MOTIVO_EGRESO_SUSPENSION);
+        // T-10: sin el motivo, que es texto libre
+        log.info("Perfil {} ({}) suspendido: {} egresos automáticos", id, perfil.getTipo(), egresos);
+        return PerfilResponse.from(guardado);
+    }
+
+    /**
+     * US-21: reactiva una Empresa o Monotributista suspendido. Vuelve a Aprobado con las mismas habilitaciones por
+     * barrio que tenía (nunca se borraron) y con todo su historial (RF-06).
+     */
+    @Transactional
+    public PerfilResponse reactivar(Long id) {
+        Perfil perfil = perfilRepository.findByIdForUpdate(id)
+            .orElseThrow(NotFoundException::new);
+
+        if (perfil.getEstado() != EstadoPerfil.SUSPENDIDO) {
+            throw new BusinessException("ESTADO_INVALIDO", "Solo se puede reactivar una Empresa o Monotributista suspendido");
+        }
+
+        perfil.setEstado(EstadoPerfil.APROBADO);
+        perfil.setMotivoSuspension(null);
+        Perfil guardado = perfilRepository.save(perfil);
+        log.info("Perfil {} ({}) reactivado", id, perfil.getTipo());
+        return PerfilResponse.from(guardado);
+    }
+
     private Perfil procesarEmpresa(Usuario usuario, SolicitarPerfilRequest request) {
+        Perfil p = new Perfil();
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.EMPRESA);
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        completarEmpresa(p, request, null);
+        return p;
+    }
+
+    private Perfil procesarMonotributista(Usuario usuario, SolicitarPerfilRequest request) {
+        Perfil p = new Perfil();
+        p.setUsuario(usuario);
+        p.setTipo(TipoPerfil.MONOTRIBUTISTA);
+        p.setEstado(EstadoPerfil.PENDIENTE);
+        completarMonotributista(p, request, null);
+        return p;
+    }
+
+    /**
+     * Valida y carga los datos fiscales de una Empresa (US-03; también al corregir, US-09).
+     * idPropio: la solicitud que se corrige, para no contar su propio CUIT como repetido; null en una nueva.
+     */
+    private void completarEmpresa(Perfil p, SolicitarPerfilRequest request, Long idPropio) {
         if (request.cuit() == null || request.cuit().isBlank()) {
             throw new BusinessException("CAMPO_OBLIGATORIO", "El CUIT es obligatorio", HttpStatus.BAD_REQUEST);
         }
@@ -213,7 +365,10 @@ public class PerfilService {
         if (!PATTERN_CUIT_CUIL.matcher(request.cuit().trim()).matches()) {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de CUIT no válido", HttpStatus.BAD_REQUEST);
         }
-        if (perfilRepository.existsByCuitCuil(cuit)) {
+        boolean repetido = idPropio == null
+            ? perfilRepository.existsByCuitCuil(cuit)
+            : perfilRepository.existsByCuitCuilAndIdNot(cuit, idPropio);
+        if (repetido) {
             throw new BusinessException("CUIT_DUPLICADO", "Este CUIT ya se encuentra registrado");
         }
 
@@ -221,16 +376,15 @@ public class PerfilService {
             throw new BusinessException("CAMPO_OBLIGATORIO", "La razón social es obligatoria", HttpStatus.BAD_REQUEST);
         }
 
-        Perfil p = new Perfil();
-        p.setUsuario(usuario);
-        p.setTipo(TipoPerfil.EMPRESA);
-        p.setEstado(EstadoPerfil.PENDIENTE);
         p.setCuitCuil(cuit);
         p.setRazonSocial(request.razonSocial().trim());
-        return p;
     }
 
-    private Perfil procesarMonotributista(Usuario usuario, SolicitarPerfilRequest request) {
+    /**
+     * Valida y carga los datos de un Monotributista (US-03; también al corregir, US-09).
+     * idPropio: la solicitud que se corrige, para no contar su propio CUIL o DNI como repetido; null en una nueva.
+     */
+    private void completarMonotributista(Perfil p, SolicitarPerfilRequest request, Long idPropio) {
         if (request.cuil() == null || request.cuil().isBlank()) {
             throw new BusinessException("CAMPO_OBLIGATORIO", "El CUIL es obligatorio", HttpStatus.BAD_REQUEST);
         }
@@ -238,7 +392,10 @@ public class PerfilService {
         if (!PATTERN_CUIT_CUIL.matcher(request.cuil().trim()).matches()) {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de CUIL no válido", HttpStatus.BAD_REQUEST);
         }
-        if (perfilRepository.existsByCuitCuil(cuil)) {
+        boolean cuilRepetido = idPropio == null
+            ? perfilRepository.existsByCuitCuil(cuil)
+            : perfilRepository.existsByCuitCuilAndIdNot(cuil, idPropio);
+        if (cuilRepetido) {
             throw new BusinessException("CUIL_DUPLICADO", "Este CUIL ya se encuentra registrado");
         }
 
@@ -257,19 +414,17 @@ public class PerfilService {
             throw new BusinessException("FORMATO_INVALIDO", "Formato de DNI no válido", HttpStatus.BAD_REQUEST);
         }
 
-        if (perfilRepository.existsByDniTitularAndTipo(dni, TipoPerfil.MONOTRIBUTISTA)) {
+        boolean dniRepetido = idPropio == null
+            ? perfilRepository.existsByDniTitularAndTipo(dni, TipoPerfil.MONOTRIBUTISTA)
+            : perfilRepository.existsByDniTitularAndTipoAndIdNot(dni, TipoPerfil.MONOTRIBUTISTA, idPropio);
+        if (dniRepetido) {
             throw new BusinessException("DNI_DUPLICADO", "Este DNI ya está asociado a un Monotributista");
         }
 
-        Perfil p = new Perfil();
-        p.setUsuario(usuario);
-        p.setTipo(TipoPerfil.MONOTRIBUTISTA);
-        p.setEstado(EstadoPerfil.PENDIENTE);
         p.setCuitCuil(cuil);
         p.setNombre(request.nombre().trim());
         p.setApellido(request.apellido().trim());
         p.setDniTitular(dni);
-        return p;
     }
 
     // ========================================================================================

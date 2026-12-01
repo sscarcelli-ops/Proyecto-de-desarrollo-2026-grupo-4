@@ -49,6 +49,22 @@ export function useSolicitarPerfil() {
   });
 }
 
+// US-09: corrige y reenvía la solicitud rechazada de la cuenta en sesión (vuelve a Pendiente)
+export function useReenviarSolicitud() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const res = await httpClient.put<PerfilResponse>('/perfil', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(MI_SOLICITUD_KEY, data);
+    },
+  });
+}
+
 // =========================================================================
 // US-18: Listado y Detalle de Empresas y Monotributistas (Admin)
 // =========================================================================
@@ -154,6 +170,35 @@ export function useAprobarPerfil() {
       queryClient.invalidateQueries({ queryKey: PERFILES_KEY });
       queryClient.invalidateQueries({ queryKey: MI_SOLICITUD_KEY });
     },
+  });
+}
+
+// =========================================================================
+// US-21: Suspender y reactivar una Empresa o Monotributista aprobado
+// =========================================================================
+
+export function useSuspenderPerfil() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // El motivo es opcional: vacío no se manda
+    mutationFn: async ({ id, motivo }: { id: number; motivo?: string }) => {
+      const { data } = await httpClient.post<PerfilResponse>(`/perfiles/${id}/suspender`, {
+        motivo: motivo?.trim() ? motivo.trim() : null,
+      });
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PERFILES_KEY }),
+  });
+}
+
+export function useReactivarPerfil() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { data } = await httpClient.post<PerfilResponse>(`/perfiles/${id}/reactivar`);
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: PERFILES_KEY }),
   });
 }
 

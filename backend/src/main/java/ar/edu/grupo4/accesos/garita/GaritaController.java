@@ -8,6 +8,8 @@ import ar.edu.grupo4.accesos.garita.dto.VerificacionRequest;
 import ar.edu.grupo4.accesos.garita.dto.VerificacionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +51,12 @@ public class GaritaController {
      */
     @GetMapping("/buscar")
     public BusquedaDniResponse buscar(
-            @RequestParam @NotBlank String dni) {
+            // Mismo límite que el filtro por DNI de los historiales: la pantalla ya lo corta, pero la API también
+            @RequestParam
+            @NotBlank(message = "El DNI es obligatorio")
+            @Size(max = 10, message = "El DNI no puede superar los 10 caracteres")
+            @Pattern(regexp = "^\\d+$", message = "El DNI debe contener solo números")
+            String dni) {
 
         return garitaService.buscarPorDni(dni);
     }

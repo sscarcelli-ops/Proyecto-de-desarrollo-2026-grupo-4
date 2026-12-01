@@ -1,17 +1,20 @@
-import { Flex, Typography } from 'antd';
-import { ClockCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { Button, Flex, Typography } from 'antd';
+import { ClockCircleOutlined, EditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { useMiSolicitud } from '../api/perfiles';
 import { Logo } from '../../../shared/components/Logo';
 import { palette } from '../../../app/theme';
+import { PATHS } from '../../../routes/paths';
 
 /**
  * US-08 (RF-22): estado de la solicitud de una cuenta sin rol aprobado, según el wireframe.
- * Pendiente: aviso de espera. Rechazada: alerta con el motivo registrado por el Administrador (RF-33).
- * Corregir y reenviar la solicitud es US-09: hasta que se implemente, solo se muestra el motivo.
+ * Pendiente: aviso de espera. Rechazada: alerta con el motivo registrado por el Administrador (RF-33) y el botón
+ * para corregir los datos y reenviar la solicitud (US-09).
  */
 export function EstadoSolicitudPage() {
+  const navigate = useNavigate();
   const { data: perfil } = useMiSolicitud();
   const rechazada = perfil?.estado === 'RECHAZADO';
 
@@ -62,6 +65,16 @@ export function EstadoSolicitudPage() {
                 <Typography.Text strong>Motivo del rechazo:</Typography.Text> {perfil.motivoRechazo}
               </Typography.Paragraph>
             )}
+            {/* US-09 */}
+            <Button
+              type="primary"
+              size="large"
+              icon={<EditOutlined />}
+              onClick={() => navigate(PATHS.corregirSolicitud)}
+              style={{ marginTop: 24 }}
+            >
+              Corregir y reenviar solicitud
+            </Button>
           </>
         ) : (
           <>

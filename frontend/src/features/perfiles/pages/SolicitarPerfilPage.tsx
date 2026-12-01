@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useLogout } from '../../auth/api/session';
 import { BotonCambiarPassword } from '../../auth/components/BotonCambiarPassword';
 import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
-import { useMiSolicitud, useSolicitarPerfil } from '../api/perfiles';
+import { useMiSolicitud, useReenviarSolicitud, useSolicitarPerfil } from '../api/perfiles';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { reglaTelefono } from '../../../shared/lib/telefono';
 import { PATHS } from '../../../routes/paths';
@@ -25,21 +25,45 @@ interface FormValues {
 /**
  * US-03: Paso 2 del registro. Declaración de datos fiscales y subida de constancia en PDF.
  * Cumple RF-08, RN-12 y RNF-10.
+ * US-09 (correccion): el mismo formulario, con los datos de la solicitud rechazada, para corregirla y reenviarla
+ * (RF-33). Mismas validaciones; el tipo no cambia y la constancia es opcional (sin archivo, queda la anterior).
  */
-export function SolicitarPerfilPage() {
+export function SolicitarPerfilPage({ correccion = false }: { correccion?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const logout = useLogout();
   const solicitarPerfil = useSolicitarPerfil();
+  const reenviarSolicitud = useReenviarSolicitud();
+  // El pedido que corresponde: solicitar (US-03) o corregir y reenviar (US-09)
+  const envio = correccion ? reenviarSolicitud : solicitarPerfil;
   const { data: perfilExistente, isLoading: cargandoPerfil } = useMiSolicitud();
   const [form] = Form.useForm<FormValues>();
+  // Solo se corrige una solicitud rechazada
+  const corrigiendo = correccion && perfilExistente?.estado === 'RECHAZADO';
 
-  // Si ya tiene una solicitud enviada, redirigir inmediatamente a estado-solicitud (US-08)
+  // Si ya tiene una solicitud enviada, redirigir inmediatamente a estado-solicitud (US-08). Al corregir, solo si
+  // la solicitud no está rechazada (por ejemplo, ya la reenvió)
   useEffect(() => {
-    if (perfilExistente) {
+    if (perfilExistente && !corrigiendo) {
       navigate(PATHS.estadoSolicitud, { replace: true });
     }
-  }, [perfilExistente, navigate]);
+  }, [perfilExistente, corrigiendo, navigate]);
+
+  // US-09: el formulario arranca con lo que declaró
+  useEffect(() => {
+    if (corrigiendo && perfilExistente) {
+      const esEmp = perfilExistente.tipo === 'EMPRESA';
+      form.setFieldsValue({
+        cuit: esEmp ? perfilExistente.cuitCuil : undefined,
+        razonSocial: perfilExistente.razonSocial ?? undefined,
+        cuil: esEmp ? undefined : perfilExistente.cuitCuil,
+        nombre: perfilExistente.nombre ?? undefined,
+        apellido: perfilExistente.apellido ?? undefined,
+        dni: perfilExistente.dniTitular ?? undefined,
+        telefono: perfilExistente.telefono ?? undefined,
+      });
+    }
+  }, [corrigiendo, perfilExistente, form]);
 
   // Si vino desde el paso 1 (RegistroPage), tipo puede estar en location.state.tipo o sessionStorage
   const tipoDesdeState = location.state && (location.state as { tipo?: TipoRegistro }).tipo;
@@ -58,29 +82,34 @@ export function SolicitarPerfilPage() {
   const [archivoSeleccionado, setArchivoSeleccionado] = useState<File | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
 
-  const esEmpresa = tipo === 'EMPRESA';
+  // Al corregir, el tipo es el de la solicitud: no se elige de nuevo
+  const tipoFormulario: TipoRegistro | null = corrigiendo ? perfilExistente!.tipo : tipo;
+  const esEmpresa = tipoFormulario === 'EMPRESA';
 
   const onFinish = (values: FormValues) => {
     setErrorArchivo(null);
 
-    if (!archivoSeleccionado) {
+    // Al corregir, la constancia es opcional: sin archivo nuevo queda la que ya cargó
+    if (!archivoSeleccionado && !corrigiendo) {
       setErrorArchivo('Debe adjuntar la constancia de inscripción');
       return;
     }
 
-    if (archivoSeleccionado.size > 8 * 1024 * 1024) {
+    if (archivoSeleccionado && archivoSeleccionado.size > 8 * 1024 * 1024) {
       setErrorArchivo('El archivo debe ser un PDF de hasta 8 MB');
       return;
     }
 
-    if (!archivoSeleccionado.name.toLowerCase().endsWith('.pdf')) {
+    if (archivoSeleccionado && !archivoSeleccionado.name.toLowerCase().endsWith('.pdf')) {
       setErrorArchivo('El archivo debe ser un PDF de hasta 8 MB');
       return;
     }
 
     const formData = new FormData();
-    formData.append('tipo', tipo!);
-    formData.append('constancia', archivoSeleccionado);
+    formData.append('tipo', tipoFormulario!);
+    if (archivoSeleccionado) {
+      formData.append('constancia', archivoSeleccionado);
+    }
 
     if (values.telefono) {
       formData.append('telefono', values.telefono);
@@ -96,7 +125,7 @@ export function SolicitarPerfilPage() {
       formData.append('dni', values.dni ?? '');
     }
 
-    solicitarPerfil.mutate(formData, {
+    envio.mutate(formData, {
       onSuccess: () => {
         sessionStorage.removeItem('registro_tipo');
         navigate(PATHS.estadoSolicitud, { replace: true });
@@ -110,12 +139,12 @@ export function SolicitarPerfilPage() {
     });
   };
 
-  if (cargandoPerfil || perfilExistente) {
+  if (cargandoPerfil || (perfilExistente && !corrigiendo)) {
     return null;
   }
 
   /* ── US-03 CA-5: Si entra sin tipo guardado, elige de nuevo el tipo ── */
-  if (tipo === null) {
+  if (tipoFormulario === null) {
     return (
       <Flex vertical align="center" style={{ width: '100%', maxWidth: 480, margin: '0 auto' }}>
         <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 8, textAlign: 'center' }}>
@@ -172,11 +201,22 @@ export function SolicitarPerfilPage() {
         {esEmpresa ? 'Datos de Empresa' : 'Datos de Monotributista'}
       </Typography.Title>
 
-      {solicitarPerfil.isError && (
+      {/* US-09: el motivo a la vista mientras corrige */}
+      {corrigiendo && perfilExistente?.motivoRechazo && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Motivo del rechazo"
+          description={perfilExistente.motivoRechazo}
+          style={{ marginBottom: 20 }}
+        />
+      )}
+
+      {envio.isError && (
         <Alert
           type="error"
           showIcon
-          title={getErrorMessage(solicitarPerfil.error)}
+          title={getErrorMessage(envio.error)}
           style={{ marginBottom: 20 }}
         />
       )}
@@ -197,7 +237,7 @@ export function SolicitarPerfilPage() {
         requiredMark={false}
         onFinish={onFinish}
         onValuesChange={() => {
-          if (solicitarPerfil.isError) solicitarPerfil.reset();
+          if (envio.isError) envio.reset();
           if (errorArchivo) setErrorArchivo(null);
         }}
       >
@@ -282,7 +322,17 @@ export function SolicitarPerfilPage() {
           </>
         )}
 
-        <Form.Item label="Constancia de Inscripción" required>
+        <Form.Item
+          label="Constancia de Inscripción"
+          required={!corrigiendo}
+          extra={
+            corrigiendo ? (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Ya cargaste una constancia. Subí otra solo si la querés reemplazar.
+              </Typography.Text>
+            ) : undefined
+          }
+        >
           <Upload
             beforeUpload={(file) => {
               const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -325,25 +375,32 @@ export function SolicitarPerfilPage() {
         </Form.Item>
 
         <Flex vertical gap={12} style={{ marginTop: 20 }}>
-          <Button type="primary" htmlType="submit" block loading={solicitarPerfil.isPending}>
-            Registrarme
+          <Button type="primary" htmlType="submit" block loading={envio.isPending}>
+            {corrigiendo ? 'Reenviar solicitud' : 'Registrarme'}
           </Button>
+          {corrigiendo && (
+            <Button block onClick={() => navigate(PATHS.estadoSolicitud)}>
+              Cancelar
+            </Button>
+          )}
         </Flex>
       </Form>
 
-      <Typography.Text style={{ textAlign: 'center', marginTop: 16 }} type="secondary">
-        ¿Ya tenés una cuenta?{' '}
-        <Link
-          to={PATHS.login}
-          onClick={(e) => {
-            e.preventDefault();
-            logout();
-            navigate(PATHS.login);
-          }}
-        >
-          Iniciá sesión
-        </Link>
-      </Typography.Text>
+      {!corrigiendo && (
+        <Typography.Text style={{ textAlign: 'center', marginTop: 16 }} type="secondary">
+          ¿Ya tenés una cuenta?{' '}
+          <Link
+            to={PATHS.login}
+            onClick={(e) => {
+              e.preventDefault();
+              logout();
+              navigate(PATHS.login);
+            }}
+          >
+            Iniciá sesión
+          </Link>
+        </Typography.Text>
+      )}
     </Flex>
   );
 }

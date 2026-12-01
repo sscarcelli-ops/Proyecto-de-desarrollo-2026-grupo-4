@@ -20,6 +20,8 @@ public record PerfilResponse(
     @Schema(types = {"string", "null"}) String dniTitular,
     @Schema(types = {"string", "null"}) String telefono,
     @Schema(types = {"string", "null"}) String motivoRechazo,
+    // US-21: motivo opcional de la suspensión; null si no está suspendido o se suspendió sin motivo
+    @Schema(types = {"string", "null"}) String motivoSuspension,
     OffsetDateTime creadoEn
 ) {
     public static PerfilResponse from(Perfil p) {
@@ -38,6 +40,7 @@ public record PerfilResponse(
             p.getDniTitular(),
             p.getTelefono(),
             p.getMotivoRechazo(),
+            p.getMotivoSuspension(),
             p.getCreadoEn()
         );
     }
