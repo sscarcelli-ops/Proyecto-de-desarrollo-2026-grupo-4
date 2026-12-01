@@ -99,7 +99,7 @@ class TrabajadorAislamientoTest {
     @Test
     @DisplayName("US-41 CA-3: el mismo DNI en otro perfil no impide cargarlo, y el registro queda en el perfil de la sesión")
     void elMismoDniEnOtroPerfilSeCargaEnElPerfilDeLaSesion() {
-        when(trabajadorRepository.existsByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30111222")).thenReturn(false);
+        when(trabajadorRepository.findByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30111222")).thenReturn(Optional.empty());
         when(trabajadorRepository.save(any(Trabajador.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         service.crear(new TrabajadorRequest("Juan", "Pérez", "30111222"));
@@ -107,7 +107,7 @@ class TrabajadorAislamientoTest {
         ArgumentCaptor<Trabajador> guardado = ArgumentCaptor.forClass(Trabajador.class);
         verify(trabajadorRepository).save(guardado.capture());
         assertThat(guardado.getValue().getPerfilId()).isEqualTo(PERFIL_ID);
-        verify(trabajadorRepository).existsByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30111222");
+        verify(trabajadorRepository).findByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30111222");
     }
 
     @Test

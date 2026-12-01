@@ -442,7 +442,9 @@ export function TrabajadorEditarPage() {
               const tieneDoc = !artEliminada && (Boolean(artNuevo) || Boolean(docOriginal));
               const nombreArchivo = artNuevo ? artNuevo.archivo.name : docOriginal?.archivoNombre;
               const fechaVenc = artNuevo ? artNuevo.fecha : (docOriginal ? dayjs(docOriginal.fechaVencimiento) : null);
-              const vencido = fechaVenc ? fechaVenc.isBefore(dayjs().startOf('day')) : false;
+              const vencido = artNuevo
+                ? artNuevo.fecha.isBefore(dayjs().startOf('day'))
+                : (docOriginal?.vencido ?? false);
 
               return (
                 <Flex vertical gap={8}>
@@ -525,7 +527,9 @@ export function TrabajadorEditarPage() {
               const tieneDoc = !seguroEliminada && (Boolean(seguroNuevo) || Boolean(docOriginal));
               const nombreArchivo = seguroNuevo ? seguroNuevo.archivo.name : docOriginal?.archivoNombre;
               const fechaVenc = seguroNuevo ? seguroNuevo.fecha : (docOriginal ? dayjs(docOriginal.fechaVencimiento) : null);
-              const vencido = fechaVenc ? fechaVenc.isBefore(dayjs().startOf('day')) : false;
+              const vencido = seguroNuevo
+                ? seguroNuevo.fecha.isBefore(dayjs().startOf('day'))
+                : (docOriginal?.vencido ?? false);
 
               return (
                 <Flex vertical gap={8}>

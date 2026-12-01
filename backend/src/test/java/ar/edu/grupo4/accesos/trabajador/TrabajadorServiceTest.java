@@ -50,7 +50,7 @@ class TrabajadorServiceTest {
     @DisplayName("US-25: Registrar trabajador exitosamente con estado PENDIENTE_CARGA")
     void crearTrabajadorExitoso() {
         TrabajadorRequest request = new TrabajadorRequest("Lucas", "Martínez", "35123456");
-        when(trabajadorRepository.existsByPerfilIdAndDniIgnoreCase(PERFIL_ID, "35123456")).thenReturn(false);
+        when(trabajadorRepository.findByPerfilIdAndDniIgnoreCase(PERFIL_ID, "35123456")).thenReturn(Optional.empty());
 
         Trabajador guardado = new Trabajador();
         guardado.setId(1L);
@@ -75,11 +75,36 @@ class TrabajadorServiceTest {
     @DisplayName("US-25 / RN-11: Rechaza registro si el DNI ya existe en la misma empresa (TRABAJADOR_DUPLICADO)")
     void crearTrabajadorDniDuplicadoEnMismaEmpresaLanzaError() {
         TrabajadorRequest request = new TrabajadorRequest("Ana", "Vigente", "30777888");
-        when(trabajadorRepository.existsByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30777888")).thenReturn(true);
+        Trabajador existente = new Trabajador();
+        existente.setId(2L);
+        existente.setPerfilId(PERFIL_ID);
+        existente.setDni("30777888");
+        when(trabajadorRepository.findByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30777888"))
+            .thenReturn(Optional.of(existente));
 
         assertThatThrownBy(() -> service.crear(request))
             .isInstanceOf(BusinessException.class)
             .hasMessageContaining("Este trabajador ya está registrado en tu empresa");
+
+        verify(trabajadorRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("US-25 / US-27: Rechaza registro si el DNI corresponde a un trabajador dado de baja indicando cómo reincorporarlo")
+    void crearTrabajadorDniDadoDeBajaEnMismaEmpresaIndicaReincorporar() {
+        TrabajadorRequest request = new TrabajadorRequest("Bruno", "Baja", "30999000");
+        Trabajador existente = new Trabajador();
+        existente.setId(3L);
+        existente.setPerfilId(PERFIL_ID);
+        existente.setDni("30999000");
+        existente.setFechaBaja(Instant.now());
+        when(trabajadorRepository.findByPerfilIdAndDniIgnoreCase(PERFIL_ID, "30999000"))
+            .thenReturn(Optional.of(existente));
+
+        assertThatThrownBy(() -> service.crear(request))
+            .isInstanceOf(BusinessException.class)
+            .hasMessageContaining("dado de baja")
+            .hasMessageContaining("Reincorporar");
 
         verify(trabajadorRepository, never()).save(any());
     }

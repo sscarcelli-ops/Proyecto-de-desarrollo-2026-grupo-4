@@ -35,7 +35,9 @@ export function TarjetaDocumento({
   const tieneDoc = !eliminado && (Boolean(docNuevo) || Boolean(docOriginal));
   const nombreArchivo = docNuevo ? docNuevo.archivo.name : docOriginal?.archivoNombre;
   const fechaVenc = docNuevo ? docNuevo.fecha : (docOriginal ? dayjs(docOriginal.fechaVencimiento) : null);
-  const vencido = fechaVenc ? fechaVenc.isBefore(dayjs().startOf('day')) : false;
+  const vencido = docNuevo
+    ? docNuevo.fecha.isBefore(dayjs().startOf('day'))
+    : (docOriginal?.vencido ?? false);
 
   return (
     <Card size="small" style={{ marginBottom: 16, background: palette.tableHeader }}>
