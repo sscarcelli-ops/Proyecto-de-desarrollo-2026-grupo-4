@@ -1,4 +1,5 @@
 import { Form, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate } from 'react-router';
 import { marcarErroresDeGuardia, useCrearGuardia } from '../api/guardias';
 import { GuardiaForm } from '../components/GuardiaForm';
@@ -13,7 +14,7 @@ export function GuardiaNuevoPage() {
   const [form] = Form.useForm();
   const crear = useCrearGuardia();
 
-  const volver = () => navigate(PATHS.guardias);
+  const volver = () => navigate(rutaListado(PATHS.guardias));
 
   return (
     <PaginaFormulario titulo="Nuevo Guardia">

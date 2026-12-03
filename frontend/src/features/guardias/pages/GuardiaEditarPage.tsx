@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Form, Skeleton, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate, useParams } from 'react-router';
 import { marcarErroresDeGuardia, useGuardia, useModificarGuardia } from '../api/guardias';
 import { GuardiaForm } from '../components/GuardiaForm';
@@ -20,7 +21,7 @@ export function GuardiaEditarPage() {
   const { data: guardia, error, isLoading } = useGuardia(id);
   const modificar = useModificarGuardia(id ?? '');
 
-  const volver = () => navigate(PATHS.guardias);
+  const volver = () => navigate(rutaListado(PATHS.guardias));
 
   if (idValido === null) {
     return <NotFoundPage />;
