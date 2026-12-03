@@ -129,7 +129,8 @@ export function TrabajadoresPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>Nombre</span>,
       key: 'nombre',
-      align: 'center' as const,
+      // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
+      width: 340,
       render: (_, t) => (
         <span style={{ color: t.dadoDeBaja ? palette.textSecondary : palette.text }}>
           {t.nombre} {t.apellido}

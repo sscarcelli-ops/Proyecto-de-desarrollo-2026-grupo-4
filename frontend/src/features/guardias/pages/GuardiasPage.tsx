@@ -101,6 +101,7 @@ export function GuardiasPage() {
     <Flex vertical gap={16}>
       <EncabezadoPagina
         titulo="Guardias"
+        descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
         style={{ marginBottom: 0 }}
         accion={<Button type="primary" onClick={() => navigate(PATHS.guardiaNuevo)}>Nuevo Guardia</Button>}
       />

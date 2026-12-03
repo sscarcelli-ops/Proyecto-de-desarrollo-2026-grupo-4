@@ -139,6 +139,8 @@ export function EmpresasPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>Empresa/Mono.</span>,
       key: 'nombre',
+      // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
+      width: 340,
       render: (_, p) => (
         <span style={{ fontWeight: 500 }}>
           {p.tipo === 'EMPRESA' ? p.razonSocial : `${p.nombre ?? ''} ${p.apellido ?? ''}`.trim()}

@@ -122,7 +122,7 @@ export function HistorialAccesosPage() {
     {
       title: 'Motivo',
       key: 'motivo',
-      width: 80,
+      width: 90,
       align: 'center',
       render: (_, m) => {
         // Solo los egresos automáticos tienen motivo; el resto queda vacío (en el celular no muestra nada suelto)

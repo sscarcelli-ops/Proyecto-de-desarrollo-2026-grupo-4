@@ -94,6 +94,8 @@ export function BarriosPage() {
       // T-11: título del wireframe ("Localidad") y la ubicación completa, "Provincia, Localidad". Un barrio anterior que no coincidió con el catálogo se completa en Editar.
       title: 'Localidad',
       key: 'ubicacion',
+      // "Provincia, Localidad" es más largo que el nombre y la dirección: con ancho propio no se corta en pantallas comunes
+      width: 230,
       ellipsis: true,
       render: (_, barrio) =>
         textoUbicacion(barrio.provincia, barrio.localidad) ?? <Text type="secondary">Sin cargar</Text>,
@@ -103,8 +105,8 @@ export function BarriosPage() {
       // Con Operador: su nombre. Sin Operador: el desplegable para asignarlo (US-45)
       title: 'Op. Asignado',
       key: 'operador',
-      // El desplegable mide 190 + el margen de la celda
-      width: 230,
+      // El desplegable mide 190 + el margen de la celda (20 de cada lado, theme.ts)
+      width: 240,
       // Sin ellipsis en la columna: cortaría también el desplegable y le agregaría "…". Solo se corta el nombre.
       render: (_, barrio) => {
         if (barrio.operadorId === null) {
@@ -151,7 +153,7 @@ export function BarriosPage() {
       // US-11: editar los datos del barrio. Una sola acción por barrio: el lápiz directo, sin menú "⋯"
       title: 'Acción',
       key: 'accion',
-      width: 80,
+      width: 100,
       align: 'center',
       render: (_, barrio) => (
         <Tooltip title="Editar barrio">
@@ -196,6 +198,7 @@ export function BarriosPage() {
           columnaTitulo="nombre"
           columnaAcciones="accion"
         rowKey="id"
+        bordered
         columns={columns}
         dataSource={data?.content ?? []}
         loading={isLoading}

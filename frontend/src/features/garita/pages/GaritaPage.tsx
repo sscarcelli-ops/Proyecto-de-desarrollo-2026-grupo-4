@@ -66,7 +66,8 @@ function GaritaHeader({ nombreGuardia }: { nombreGuardia: string }) {
       <div
         style={{
           width: '100%',
-          maxWidth: 420,
+          // A lo ancho de la pantalla: logo y nombre a la izquierda, cerrar sesión a la derecha
+          maxWidth: 1200,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -89,7 +90,7 @@ function GaritaHeader({ nombreGuardia }: { nombreGuardia: string }) {
             fontSize: 15,
             color: palette.sidebarTextActive,
             flex: 1,
-            textAlign: 'center',
+            textAlign: 'left',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
