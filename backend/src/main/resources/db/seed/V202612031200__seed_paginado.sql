@@ -8,10 +8,12 @@
 --   Operador        Guardias de Los Álamos        +11 (algunos deshabilitados)
 --   (operador@)     Empresas y Monotributistas    los 8 aprobados nuevos (habilitados y deshabilitados)
 --                   Historial de accesos          las visitas de empresa.demo y mono.demo
---   Empresa         Trabajadores                  27 (vigentes, vencidos, sin documentación y bajas)
+--   Empresa         Trabajadores                  28 (vigentes, vencidos, sin documentación y bajas)
 --   (empresa.demo@) Historial de accesos          28 movimientos en el último mes
 --   Monotributista  Historial de accesos          24 movimientos en el último mes
 --   (mono.demo@)
+--   Guardia         Garita: DNI 42000101 con 5 vínculos (ver más abajo)
+--   (guardia@)
 
 -- ============================================================================================
 -- Usuarios y roles
@@ -162,12 +164,30 @@ FROM perfil p,
      ) AS v(n, nombre, apellido)
 WHERE p.cuit_cuil = '30-71999888-5';
 
--- Documentación: los Monotributistas, vigente; en empresa.demo, según n
+-- ============================================================================================
+-- Garita: un DNI con varios vínculos (RN-08). Claudio Vera (DNI 42000101) es Monotributista y además trabaja
+-- para 4 Empresas. Al buscarlo, el Guardia de Los Álamos elige bajo cuál ingresa, y cada una da un resultado:
+--   Claudio Vera (Monotributista)   habilitado, documentación vigente  → ingresa
+--   Mantenimiento Integral S.R.L.   habilitada, documentación vigente  → ingresa
+--   Jardines del Oeste S.A.         habilitada, ART vencida            → rechazado por documentación
+--   Piletas y Riego S.R.L.          habilitada, dado de baja           → rechazado por baja en ese vínculo
+--   Construcciones Delta S.A.       no habilitada en Los Álamos        → rechazado por no estar habilitada
+-- ============================================================================================
+INSERT INTO trabajador (perfil_id, nombre, apellido, dni, fecha_baja)
+SELECT p.id, 'Claudio', 'Vera', '42000101',
+       CASE WHEN p.cuit_cuil = '30-71999802-2' THEN now() - INTERVAL '3 days' END
+FROM perfil p
+WHERE p.cuit_cuil IN ('30-71999888-5', '30-71999801-1', '30-71999802-2', '30-71999803-3');
+
+-- Documentación: los Monotributistas y los vínculos de Claudio Vera, vigente salvo la ART en Jardines del Oeste;
+-- en empresa.demo, según n
 INSERT INTO documento (trabajador_id, tipo, archivo_ruta, fecha_vencimiento)
-SELECT t.id, d.tipo, 'trabajadores/seed/' || t.dni || '/' || lower(d.tipo) || '.pdf',
+SELECT t.id, d.tipo, 'trabajadores/seed/' || t.dni || '/' || p.id || '/' || lower(d.tipo) || '.pdf',
        CASE WHEN d.tipo = 'ART' AND t.dni LIKE '41%' AND (t.dni::int - 41000000) % 4 = 0 THEN CURRENT_DATE - 15
+            WHEN d.tipo = 'ART' AND p.cuit_cuil = '30-71999801-1' THEN CURRENT_DATE - 15
             ELSE CURRENT_DATE + 200 END
 FROM trabajador t
+JOIN perfil p ON p.id = t.perfil_id
 CROSS JOIN (VALUES ('ART'), ('SEGURO_VIDA')) AS d(tipo)
 WHERE (t.dni LIKE '410000%' AND (t.dni::int - 41000000) % 5 <> 0)
    OR t.dni LIKE '420001%';
@@ -186,6 +206,7 @@ JOIN usuario ug ON ug.email = 'guardia@seed.test'
 JOIN guardia g  ON g.usuario_id = ug.id
 CROSS JOIN (VALUES ('INGRESO', INTERVAL '8 hours'), ('EGRESO', INTERVAL '16 hours')) AS m(tipo, hora)
 WHERE t.fecha_baja IS NULL
+  AND t.dni LIKE '410000%'
   AND (t.dni::int - 41000000) % 5 <> 0
   AND (t.dni::int - 41000000) % 4 <> 0;
 
