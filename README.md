@@ -173,6 +173,22 @@ Trabajadores de la Empresa (DNI → caso): `30111222` vigente y **con ingreso ab
 Monotributista: dos vínculos), `30777888` vigente listo para ingresar (sin foto), `30333444` ART vencida,
 `30555666` pendiente de carga, `30999000` dado de baja.
 
+#### Datos para la demo: paginado, filtros y motivos
+
+Dos seeds más (`V202612031200__seed_paginado` y `V202612032100__seed_egresos_automaticos`) con cuentas `*.demo`
+aparte, para que cada listado tenga 2 o 3 páginas y haya egresos automáticos con motivo. Misma contraseña.
+
+| Usuario | Qué mostrar |
+|---|---|
+| `admin@seed.test` | Barrios (16), Operadores (16) y Empresas y Monotributistas con varias páginas y filtros; *Servicios Generales del Plata* aparece Suspendida |
+| `operador@seed.test` | Guardias (13), Empresas del barrio y el historial de *Los Álamos* con varias páginas; egresos automáticos **por suspensión** (botón "+" en Motivo) |
+| `empresa.demo@seed.test` | 28 trabajadores (vigentes, vencidos, sin documentación y bajas) e historial con varias páginas; egresos automáticos **por desactivación** de *Barrio El Molino* |
+| `mono.demo@seed.test` | Historial propio con varias páginas (Monotributista) |
+| `guardia@seed.test` | DNI `42000101` (Claudio Vera): 5 vínculos, cada uno con un resultado distinto (ver tabla de Garita) |
+
+Volver de Editar a un listado mantiene la página y los filtros: en `empresa.demo`, ir a la página 2 de Trabajadores,
+editar uno y tocar "Descartar cambios".
+
 Para agregar datos: un archivo nuevo y fechado por US (`V<fecha>__seed_<tema>.sql`), sin `id` escritos a mano
 (son `GENERATED ALWAYS`): las relaciones se arman buscando por email, CUIT o DNI. Ver el seed base como ejemplo.
 
@@ -193,6 +209,7 @@ Para agregar datos: un archivo nuevo y fechado por US (`V<fecha>__seed_<tema>.sq
 | `30999000` | **Bruno Baja** | Limpiezas del Norte S.A. | Documentos vigentes | Dado de baja en vínculo | **Rechazo por trabajador dado de baja (US-38)**. Pantalla roja: *"baja en ese vínculo"*. |
 | `32555661` | **Sergio Suspendido** | Sergio Suspendido (Monotributista) | Documentos vigentes | Perfil Suspendido | **Rechazo por empleador suspendido (US-38)**. Pantalla roja: *"Monotributista suspendido"*. |
 | `31222333` | **Sofía Sur** | Jardines del Sur S.R.L. | Documentos vigentes | Pertenece a Los Robles | **Rechazo por aislamiento de barrios (US-38 / US-42)**. Pantalla roja: *"no habilitada en el barrio"*. |
+| `42000101` | **Claudio Vera** | 1. Claudio Vera (Monotributista)<br>2. Mantenimiento Integral S.R.L.<br>3. Jardines del Oeste S.A.<br>4. Piletas y Riego S.R.L.<br>5. Construcciones Delta S.A. | Vigente, salvo la ART en Jardines del Oeste | 5 vínculos (Afuera) | **Elegir vínculo**: ingresa por 1 y 2; rechazado por *documentación vencida (ART)* en 3, *baja en ese vínculo* en 4 y *no habilitada en el barrio* en 5. Después de un ingreso, registrar el egreso. |
 
 ## Autenticación (decisión del grupo)
 
