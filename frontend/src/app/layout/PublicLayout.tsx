@@ -17,9 +17,11 @@ const PUNTOS = [
  * recuperar contraseña): fondo gris claro y el contenido en una tarjeta blanca.
  * En escritorio, la tarjeta suma a la izquierda un panel de presentación con el logo, el nombre y qué hace el
  * sistema; en tablet y celular queda solo el formulario, con el logo arriba a la izquierda.
+ * El panel va solo en las pantallas de acceso (con `presentacion`): en el 404 o en la solicitud de perfil no aporta.
  */
-export function PublicLayout() {
-  const { esCelular, esEscritorio } = usePantalla();
+export function PublicLayout({ presentacion = false }: { presentacion?: boolean }) {
+  const { esCelular, esEscritorio: escritorio } = usePantalla();
+  const esEscritorio = escritorio && presentacion;
 
   return (
     <Flex vertical style={{ minHeight: '100vh', background: palette.background, padding: '24px 16px' }}>
