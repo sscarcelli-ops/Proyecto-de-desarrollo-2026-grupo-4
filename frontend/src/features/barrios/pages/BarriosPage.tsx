@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../../shared/lib/apiError';
 import { textoUbicacion } from '../../ubicaciones/api/ubicaciones';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { usePaginaValida, useParametrosUrl } from '../../../shared/hooks/useParametrosUrl';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
@@ -207,7 +208,7 @@ export function BarriosPage() {
         // En pantallas angostas (menos de ANCHO_MINIMO_TABLA) la tabla se desplaza horizontalmente.
         tableLayout="fixed"
         scroll={{ x: ANCHO_MINIMO_TABLA }}
-        locale={{ emptyText: filtro === 'TODOS' ? 'Todavía no hay barrios cargados' : 'No hay barrios con ese estado' }}
+        locale={{ emptyText: <EstadoVacio mensaje={filtro === 'TODOS' ? 'Todavía no hay barrios cargados' : 'No hay barrios con ese estado'} /> }}
       />
 
       <Flex justify="center">

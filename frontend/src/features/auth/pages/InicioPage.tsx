@@ -104,8 +104,8 @@ interface ResumenProps {
 function Resumen({ to, icono, titulo, cantidad, cargando, detalle, tono }: ResumenProps) {
   return (
     <Link to={to} aria-label={`${titulo}: ver listado`} style={{ display: 'block' }}>
-      <Card hoverable style={{ height: '100%', borderColor: palette.borderSoft }} styles={{ body: { padding: 24 } }}>
-        <Flex justify="space-between" align="flex-start">
+      <Card hoverable style={{ height: '100%', borderColor: palette.borderSoft }} styles={{ body: { padding: 24, textAlign: 'center', position: 'relative' } }}>
+        <Flex justify="center">
           <span
             style={{
               display: 'inline-flex',
@@ -120,7 +120,7 @@ function Resumen({ to, icono, titulo, cantidad, cargando, detalle, tono }: Resum
           >
             {icono}
           </span>
-          <RightOutlined style={{ color: palette.textPlaceholder, fontSize: 12, marginTop: 6 }} />
+          <RightOutlined style={{ color: palette.textPlaceholder, fontSize: 12, position: 'absolute', top: 30, right: 24 }} />
         </Flex>
 
         {cargando ? (

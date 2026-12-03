@@ -11,6 +11,7 @@ import {
   type PerfilBarrio,
 } from '../api/habilitaciones';
 import { palette } from '../../../app/theme';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
@@ -67,7 +68,8 @@ export function EmpresasBarrioPage() {
 
   const columnas: TableColumnsType<PerfilBarrio> = [
     { title: 'Tipo de Entidad', dataIndex: 'tipo', width: 170, render: (tipo: PerfilBarrio['tipo']) => TIPO_LABEL[tipo] },
-    { title: 'Nombre', dataIndex: 'nombre', ellipsis: true },
+    // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
+    { title: 'Nombre', dataIndex: 'nombre', width: 340, ellipsis: true },
     { title: 'CUIT/CUIL', dataIndex: 'cuitCuil', width: 160, align: 'center' },
     {
       title: 'Estado en el Barrio',
@@ -157,9 +159,9 @@ export function EmpresasBarrioPage() {
           locale={{
             // US-33 CA-4
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio error={Boolean(error)} mensaje={<>
                 {error ? getErrorMessage(error) : textoVacio}
-              </div>
+              </>} />
             ),
           }}
           pagination={false}

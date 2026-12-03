@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../../shared/lib/apiError';
 import { useMiBarrio } from '../../barrios/api/barrios';
 import { useEntidadesFiltro, useHistorialAccesos, type FiltrosHistorial, type MovimientoHistorial } from '../api/movimientos';
 import { palette } from '../../../app/theme';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
@@ -228,13 +229,13 @@ export function HistorialAccesosPage() {
           scroll={{ x: 800 }}
           locale={{
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio error={Boolean(error)} mensaje={<>
                 {error
                   ? getErrorMessage(error)
                   : hayFiltrosActivos
                     ? 'No se encontraron resultados con los filtros aplicados' // US-36 CA-3, igual que los otros listados
                     : 'Actualmente no existen Ingresos ni Egresos registrados al Barrio Privado'}
-              </div>
+              </>} />
             ),
           }}
           pagination={false}

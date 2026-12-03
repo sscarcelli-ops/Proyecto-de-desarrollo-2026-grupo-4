@@ -19,6 +19,7 @@ import {
 } from '../api/perfiles';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 
@@ -238,9 +239,9 @@ export function EmpresasPage() {
           loading={isLoading}
           locale={{
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio mensaje={<>
                 {textoVacio}
-              </div>
+              </>} />
             ),
           }}
           pagination={false}

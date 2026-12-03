@@ -34,6 +34,7 @@ import { PATHS } from '../../../routes/paths';
 import { palette, estadoTonos } from '../../../app/theme';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import type { ColumnsType } from 'antd/es/table';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
@@ -339,11 +340,11 @@ export function TrabajadoresPage() {
           dataSource={data?.content ?? []}
           loading={isLoading}
           locale={{
-            emptyText: isError
+            emptyText: <EstadoVacio error={isError} mensaje={isError
               ? 'No se pudo cargar la nómina de trabajadores debido a un error del servidor.'
               : hayFiltrosActivos
                 ? 'No se encontraron trabajadores que coincidan con los criterios de búsqueda'
-                : 'No hay trabajadores registrados. Usá el botón "Registrar trabajador" para agregar uno.',
+                : 'No hay trabajadores registrados. Usá el botón "Registrar trabajador" para agregar uno.'} />,
           }}
           pagination={false}
           scroll={{ x: 750 }}
