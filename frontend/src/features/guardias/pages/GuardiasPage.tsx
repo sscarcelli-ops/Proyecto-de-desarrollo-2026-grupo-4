@@ -8,6 +8,7 @@ import { getErrorMessage } from '../../../shared/lib/apiError';
 import { palette } from '../../../app/theme';
 import { PATHS } from '../../../routes/paths';
 import { useCambiarEstadoGuardia, useGuardias, type Guardia } from '../api/guardias';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
@@ -101,6 +102,7 @@ export function GuardiasPage() {
     <Flex vertical gap={16}>
       <EncabezadoPagina
         titulo="Guardias"
+        descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
         style={{ marginBottom: 0 }}
         accion={<Button type="primary" onClick={() => navigate(PATHS.guardiaNuevo)}>Nuevo Guardia</Button>}
       />
@@ -120,9 +122,9 @@ export function GuardiasPage() {
           locale={{
             // US-32 CA-9
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio error={Boolean(error)} mensaje={<>
                 {error ? getErrorMessage(error) : 'Actualmente no existen Guardias creados para el barrio privado'}
-              </div>
+              </>} />
             ),
           }}
         />

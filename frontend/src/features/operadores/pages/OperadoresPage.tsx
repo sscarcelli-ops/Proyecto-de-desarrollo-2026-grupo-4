@@ -6,6 +6,7 @@ import { generatePath, useNavigate } from 'react-router';
 import { palette } from '../../../app/theme';
 import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { usePaginaValida, useParametrosUrl } from '../../../shared/hooks/useParametrosUrl';
 import { getErrorMessage } from '../../../shared/lib/apiError';
@@ -144,13 +145,13 @@ export function OperadoresPage() {
           locale={{
             // US-15 CA-5
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio error={Boolean(error)} mensaje={<>
                 {error
                   ? getErrorMessage(error)
                   : hayFiltros
                     ? 'No se encontraron resultados con los filtros aplicados'
                     : 'Todavía no hay Operadores creados'}
-              </div>
+              </>} />
             ),
           }}
         />

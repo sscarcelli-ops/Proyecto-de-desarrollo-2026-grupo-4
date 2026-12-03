@@ -14,6 +14,7 @@ import {
   type MovimientoPropio,
 } from '../api/movimientosPropios';
 import { palette } from '../../../app/theme';
+import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
@@ -124,11 +125,13 @@ export function HistorialPropioPage() {
     {
       title: 'Barrio Privado',
       dataIndex: 'barrioNombre',
+      // Para el Monotributista es la única columna de texto: sin ancho propio ocuparía casi toda la tabla
+      width: 260,
     },
     {
       title: 'Motivo',
       key: 'motivo',
-      width: 80,
+      width: 90,
       align: 'center',
       render: (_, m) => {
         // Solo los egresos automáticos tienen motivo; el resto queda vacío (en el celular no muestra nada suelto)
@@ -235,13 +238,13 @@ export function HistorialPropioPage() {
           scroll={{ x: esMonotributista ? 600 : 800 }}
           locale={{
             emptyText: (
-              <div style={{ padding: '40px 16px', color: palette.textSecondary, fontSize: 15 }}>
+              <EstadoVacio error={Boolean(error)} mensaje={<>
                 {error
                   ? getErrorMessage(error)
                   : hayFiltrosActivos
                     ? 'No se encontraron resultados con los filtros aplicados' // US-31 CA-3, igual que los otros listados
                     : mensajeSinMovimientos}
-              </div>
+              </>} />
             ),
           }}
           pagination={false}

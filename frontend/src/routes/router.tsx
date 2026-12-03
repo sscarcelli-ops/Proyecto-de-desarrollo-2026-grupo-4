@@ -44,7 +44,7 @@ export const router = createBrowserRouter([
   // Pantallas sin sesión: login (US-04), activación del Administrador (US-01), registro (US-02)
   // y recuperar contraseña (US-06).
   {
-    element: <PublicLayout />,
+    element: <PublicLayout presentacion />,
     children: [
       {
         element: <RedirectIfAuthenticated />,
@@ -58,6 +58,12 @@ export const router = createBrowserRouter([
       // US-06: el enlace del correo se abre aunque haya una sesión abierta en el navegador (por ejemplo, de otra
       // cuenta): no redirige. Al guardar, el backend cierra las sesiones de la cuenta del enlace.
       { path: PATHS.restablecerPassword, element: <RestablecerPasswordPage /> },
+    ],
+  },
+  // Mismo fondo y tarjeta, sin el panel de presentación
+  {
+    element: <PublicLayout />,
+    children: [
       { path: PATHS.ping, element: <PingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
