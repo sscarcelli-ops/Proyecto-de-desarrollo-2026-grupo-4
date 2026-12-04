@@ -100,6 +100,18 @@ function recordarListado(pathname: string, search: string) {
 }
 
 /**
+ * Olvida la página y los filtros de todos los listados. Se llama al terminar o empezar una sesión: si no, en una
+ * computadora compartida (la garita) la siguiente cuenta volvería a un listado con la búsqueda de la anterior.
+ */
+export function olvidarListados(): void {
+  try {
+    sessionStorage.removeItem(CLAVE_LISTADOS);
+  } catch {
+    // nada que limpiar
+  }
+}
+
+/**
  * Dirección de un listado con la página y los filtros que tenía la última vez que se lo vio. Para volver desde
  * Editar o Nuevo (guardar, descartar o volver) sin perder dónde estaba el usuario.
  *

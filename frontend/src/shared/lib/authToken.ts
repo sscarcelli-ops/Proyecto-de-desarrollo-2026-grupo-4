@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { olvidarListados } from '../hooks/useParametrosUrl';
 
 // JWT guardado en localStorage: lo comparten todas las pestañas del mismo navegador (cómodo en la garita),
 // pero no otro navegador ni el modo incógnito (RF-21). Persiste al cerrar el navegador hasta que vence (8 h)
@@ -26,6 +27,8 @@ function borrar(aviso: string | null): void {
     // nada que limpiar
   }
   avisoLogin = aviso;
+  // Logout, sesión vencida o cuenta que ya no puede operar: la próxima cuenta no hereda página ni filtros
+  olvidarListados();
   avisar();
 }
 
@@ -45,6 +48,8 @@ export const authToken = {
       // sin almacenamiento disponible el usuario tendrá que volver a iniciar sesión
     }
     avisoLogin = null;
+    // Sesión nueva (también si en esta pestaña otra pestaña había cerrado sesión): los listados arrancan limpios
+    olvidarListados();
     avisar();
   },
   clear(): void {
