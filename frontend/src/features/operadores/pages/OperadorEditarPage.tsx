@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Form, Skeleton, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate, useParams } from 'react-router';
 import { marcarErroresDeOperador, useModificarOperador, useOperador, type OperadorModificarRequest } from '../api/operadores';
 import { OperadorForm } from '../components/OperadorForm';
@@ -20,7 +21,7 @@ export function OperadorEditarPage() {
   const { data: operador, error, isLoading } = useOperador(id);
   const modificar = useModificarOperador(id ?? '');
 
-  const volver = () => navigate(PATHS.operadores);
+  const volver = () => navigate(rutaListado(PATHS.operadores));
 
   const onFinish = ({ nombre, apellido, telefono }: OperadorModificarRequest) => {
     // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro

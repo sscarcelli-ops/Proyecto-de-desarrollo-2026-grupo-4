@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import {
   Alert,
   App,
@@ -199,6 +200,7 @@ export function TrabajadorNuevoPage() {
       }
 
       message.success('Trabajador registrado exitosamente');
+      // Al crear, el listado sin filtros: así se ve el nuevo
       navigate(PATHS.trabajadores);
     } catch (error) {
       setGuardandoArchivos(false);
@@ -484,7 +486,7 @@ export function TrabajadorNuevoPage() {
               Registrar trabajador
             </Button>
             <Typography.Link
-              onClick={() => navigate(PATHS.trabajadores)}
+              onClick={() => navigate(rutaListado(PATHS.trabajadores))}
               style={{ fontSize: 13, color: palette.textSecondary }}
             >
               Volver

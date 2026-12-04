@@ -506,7 +506,8 @@ export function EmpresasPage() {
           La Empresa o Monotributista no podrá operar en la plataforma.
         </Typography.Paragraph>
 
-        <div>
+        {/* El contador "0 / 500" de antd va debajo del campo, fuera de su alto: el margen lo separa de los botones */}
+        <div style={{ paddingBottom: 24 }}>
           <label
             htmlFor="motivo-rechazo"
             style={{ display: 'block', fontWeight: 600, marginBottom: 6, fontSize: 13 }}
@@ -569,7 +570,7 @@ export function EmpresasPage() {
           les registra el egreso automáticamente. Se puede reactivar más adelante.
         </Typography.Paragraph>
 
-        <div>
+        <div style={{ paddingBottom: 24 }}>
           <label
             htmlFor="motivo-suspension"
             style={{ display: 'block', fontWeight: 600, marginBottom: 6, fontSize: 13 }}

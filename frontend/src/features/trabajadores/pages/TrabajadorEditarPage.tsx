@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import {
   Alert,
   App,
@@ -159,7 +160,7 @@ export function TrabajadorEditarPage() {
             description={getErrorMessage(error)}
             style={{ marginBottom: 16 }}
           />
-          <Button type="primary" onClick={() => navigate(PATHS.trabajadores)}>
+          <Button type="primary" onClick={() => navigate(rutaListado(PATHS.trabajadores))}>
             Volver al listado
           </Button>
         </Card>
@@ -212,7 +213,7 @@ export function TrabajadorEditarPage() {
 
       await queryClient.invalidateQueries({ queryKey: ['trabajadores'] });
       message.success('Cambios guardados exitosamente');
-      navigate(PATHS.trabajadores);
+      navigate(rutaListado(PATHS.trabajadores));
     } catch (err) {
       setGuardando(false);
       form.setFields(toFormFieldErrors(err));
@@ -611,7 +612,7 @@ export function TrabajadorEditarPage() {
               <Button
                 type="default"
                 block
-                onClick={() => navigate(PATHS.trabajadores)}
+                onClick={() => navigate(rutaListado(PATHS.trabajadores))}
               >
                 Volver
               </Button>
@@ -622,7 +623,7 @@ export function TrabajadorEditarPage() {
               <Button
                 type="default"
                 style={{ flex: '1 1 160px' }}
-                onClick={() => navigate(PATHS.trabajadores)}
+                onClick={() => navigate(rutaListado(PATHS.trabajadores))}
                 disabled={guardando}
               >
                 Descartar cambios

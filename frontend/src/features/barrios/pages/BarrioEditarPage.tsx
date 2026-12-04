@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Form, Skeleton, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate, useParams } from 'react-router';
 import { marcarErroresDeBarrio, useBarrio, useModificarBarrio, type BarrioRequest } from '../api/barrios';
 import { BarrioForm } from '../components/BarrioForm';
@@ -21,7 +22,7 @@ export function BarrioEditarPage() {
   const { data: barrio, error, isLoading } = useBarrio(id);
   const modificar = useModificarBarrio(id ?? '');
 
-  const volver = () => navigate(PATHS.barrios);
+  const volver = () => navigate(rutaListado(PATHS.barrios));
 
   const onFinish = (values: BarrioRequest) => {
     if (modificar.isPending) return;

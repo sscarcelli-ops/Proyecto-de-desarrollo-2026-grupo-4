@@ -1,4 +1,5 @@
 import { Alert, Button, Flex, Form, Skeleton, Typography, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate, useSearchParams } from 'react-router';
 import { marcarErroresDeOperador, useCrearOperador, type OperadorRequest } from '../api/operadores';
 import { OperadorForm } from '../components/OperadorForm';
@@ -33,7 +34,7 @@ export function OperadorNuevoPage() {
   const crearYReemplazar = useReemplazarOperador(barrioId ?? 0);
   const guardando = crear.isPending || crearYAsignar.isPending || crearYReemplazar.isPending;
 
-  const volver = () => navigate(tieneBarrio ? PATHS.barrios : PATHS.operadores);
+  const volver = () => navigate(rutaListado(tieneBarrio ? PATHS.barrios : PATHS.operadores));
 
   const guardar = async (values: OperadorRequest) => {
     try {

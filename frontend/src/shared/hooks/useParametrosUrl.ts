@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 
 type Valor = string | number | boolean | null | undefined;
 
@@ -18,6 +18,12 @@ type Valor = string | number | boolean | null | undefined;
  */
 export function useParametrosUrl() {
   const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
+
+  // Se anota dónde quedó el listado, para que Editar, Nuevo y Descartar vuelvan a la misma página y filtros
+  useEffect(() => {
+    recordarListado(pathname, search);
+  }, [pathname, search]);
 
   /** Texto del parámetro, o '' si no está. */
   const texto = (nombre: string): string => params.get(nombre) ?? '';
@@ -72,4 +78,45 @@ export function usePaginaValida(
     if (fueraDeRango) url.cambiar({ pagina: ultima });
     else if (invalida) url.cambiar({ pagina: null });
   });
+}
+
+const CLAVE_LISTADOS = 'listados';
+
+function leerListados(): Record<string, string> {
+  try {
+    return JSON.parse(sessionStorage.getItem(CLAVE_LISTADOS) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+// sessionStorage: sobrevive a recargar la pantalla de edición y se borra al cerrar la pestaña
+function recordarListado(pathname: string, search: string) {
+  try {
+    sessionStorage.setItem(CLAVE_LISTADOS, JSON.stringify({ ...leerListados(), [pathname]: search }));
+  } catch {
+    // Sin sessionStorage (modo privado estricto): se vuelve al listado sin filtros, como antes
+  }
+}
+
+/**
+ * Olvida la página y los filtros de todos los listados. Se llama al terminar o empezar una sesión: si no, en una
+ * computadora compartida (la garita) la siguiente cuenta volvería a un listado con la búsqueda de la anterior.
+ */
+export function olvidarListados(): void {
+  try {
+    sessionStorage.removeItem(CLAVE_LISTADOS);
+  } catch {
+    // nada que limpiar
+  }
+}
+
+/**
+ * Dirección de un listado con la página y los filtros que tenía la última vez que se lo vio. Para volver desde
+ * Editar o Nuevo (guardar, descartar o volver) sin perder dónde estaba el usuario.
+ *
+ *   navigate(rutaListado(PATHS.trabajadores)); // ej. /trabajadores?pagina=2&estado=VENCIDO
+ */
+export function rutaListado(path: string): string {
+  return path + (leerListados()[path] ?? '');
 }

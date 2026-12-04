@@ -1,4 +1,5 @@
 import { Form, App as AntdApp } from 'antd';
+import { rutaListado } from '../../../shared/hooks/useParametrosUrl';
 import { useNavigate } from 'react-router';
 import { marcarErroresDeBarrio, useCrearBarrio, type BarrioRequest } from '../api/barrios';
 import { BarrioForm } from '../components/BarrioForm';
@@ -19,6 +20,7 @@ export function BarrioNuevoPage() {
     crear.mutate(values, {
       onSuccess: () => {
         message.success('Barrio creado. Queda Inactivo hasta que tenga Operador.');
+        // Al crear, el listado sin filtros: así se ve el nuevo
         navigate(PATHS.barrios);
       },
       onError: (error) => {
@@ -36,7 +38,7 @@ export function BarrioNuevoPage() {
         loading={crear.isPending}
         textoGuardar="Crear Barrio"
         onFinish={onFinish}
-        onCancel={() => navigate(PATHS.barrios)}
+        onCancel={() => navigate(rutaListado(PATHS.barrios))}
       />
     </PaginaFormulario>
   );
