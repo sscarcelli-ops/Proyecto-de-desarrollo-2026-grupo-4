@@ -63,11 +63,13 @@ spring:
           timeout: 5000
           writetimeout: 5000
 
-  # RNF-08: tamaño de página por defecto de los listados paginados (Pageable). Respuesta: PageResponse.
+  # RNF-08: listados paginados (Pageable). Respuesta: PageResponse. El tamaño es una decisión de las pantallas, no
+  # del ambiente: cada listado fija 10 con @PageableDefault(size = 10) y el frontend pide 10. Este valor es solo el
+  # respaldo, y nunca se devuelven más de 100 por página aunque se pidan más.
   data:
     web:
       pageable:
-        default-page-size: ${PAGE_SIZE:20}
+        default-page-size: 10
         max-page-size: 100
 
 # Swagger y el contrato OpenAPI (de ahí sale schema.d.ts del frontend). En prod se apagan (application-prod.yml).
