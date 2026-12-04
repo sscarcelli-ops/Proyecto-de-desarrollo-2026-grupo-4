@@ -2,7 +2,6 @@ package ar.edu.grupo4.accesos.trabajador;
 
 import ar.edu.grupo4.accesos.common.exception.GlobalExceptionHandler;
 import ar.edu.grupo4.accesos.perfil.PerfilService;
-import ar.edu.grupo4.accesos.trabajador.dto.DocumentoResponse;
 import ar.edu.grupo4.accesos.trabajador.dto.MonotributistaPerfilModificarRequest;
 import ar.edu.grupo4.accesos.trabajador.dto.MonotributistaPerfilResponse;
 import ar.edu.grupo4.accesos.trabajador.dto.TrabajadorResponse;
@@ -21,7 +20,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;

@@ -16,7 +16,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -30,7 +29,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -80,7 +78,7 @@ class TrabajadorControllerTest {
             .thenThrow(new BusinessException("TRABAJADOR_YA_DADO_DE_BAJA", "El trabajador ya se encuentra dado de baja."));
 
         mockMvc.perform(post("/api/trabajadores/42/baja"))
-            .andExpect(status().isUnprocessableEntity())
+            .andExpect(status().isUnprocessableContent())
             .andExpect(jsonPath("$.code").value("TRABAJADOR_YA_DADO_DE_BAJA"))
             .andExpect(jsonPath("$.detail").value("El trabajador ya se encuentra dado de baja."));
 
@@ -125,7 +123,7 @@ class TrabajadorControllerTest {
             .thenThrow(new BusinessException("TRABAJADOR_NO_DADO_DE_BAJA", "El trabajador no se encuentra dado de baja."));
 
         mockMvc.perform(post("/api/trabajadores/42/reincorporar"))
-            .andExpect(status().isUnprocessableEntity())
+            .andExpect(status().isUnprocessableContent())
             .andExpect(jsonPath("$.code").value("TRABAJADOR_NO_DADO_DE_BAJA"))
             .andExpect(jsonPath("$.detail").value("El trabajador no se encuentra dado de baja."));
 
