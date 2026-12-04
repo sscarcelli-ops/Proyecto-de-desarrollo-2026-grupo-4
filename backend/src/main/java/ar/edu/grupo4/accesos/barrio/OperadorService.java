@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorListadoResponse;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorModificarRequest;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorRequest;
@@ -39,8 +40,8 @@ public class OperadorService {
             throw new BusinessException("EMAIL_DUPLICADO", "Este email ya se encuentra registrado");
         }
         Usuario usuario = usuarioService.crearConRol(request.email(), request.password(), "OPERADOR");
-        Operador operador = operadorRepository.save(new Operador(usuario.getId(), request.nombre().trim(),
-            request.apellido().trim(), request.telefono().trim()));
+        Operador operador = operadorRepository.save(new Operador(usuario.getId(), FormatoNombre.normalizar(request.nombre()),
+            FormatoNombre.normalizar(request.apellido()), request.telefono().trim()));
         log.info("Operador {} creado", operador.getUsuarioId());
         return OperadorResponse.from(operador, usuario.getEmail());
     }
@@ -59,8 +60,8 @@ public class OperadorService {
     @Transactional
     public OperadorResponse modificar(Long id, OperadorModificarRequest request) {
         Operador operador = operadorRepository.findById(id).orElseThrow(NotFoundException::new);
-        operador.setNombre(request.nombre().trim());
-        operador.setApellido(request.apellido().trim());
+        operador.setNombre(FormatoNombre.normalizar(request.nombre()));
+        operador.setApellido(FormatoNombre.normalizar(request.apellido()));
         operador.setTelefono(request.telefono().trim());
         Operador guardado = operadorRepository.save(operador);
         log.info("Operador {} modificado", id);

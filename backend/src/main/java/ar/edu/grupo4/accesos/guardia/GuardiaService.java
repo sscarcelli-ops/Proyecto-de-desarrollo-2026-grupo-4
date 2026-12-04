@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.guardia;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
@@ -42,7 +43,7 @@ public class GuardiaService {
         }
         Usuario usuario = usuarioService.crearConRol(request.email(), request.password(), "GUARDIA");
         Guardia guardia = guardiaRepository.save(
-            new Guardia(usuario.getId(), barrioId, request.nombre().trim(), request.apellido().trim()));
+            new Guardia(usuario.getId(), barrioId, FormatoNombre.normalizar(request.nombre()), FormatoNombre.normalizar(request.apellido())));
         log.info("Guardia {} creado en el barrio {}", guardia.getUsuarioId(), barrioId);
         return GuardiaResponse.from(guardia, usuario.getEmail());
     }
@@ -73,8 +74,8 @@ public class GuardiaService {
             validarPassword(password);
         }
         Usuario cuenta = usuarioService.actualizarCuenta(id, request.email(), cambiaPassword ? password : null);
-        guardia.setNombre(request.nombre().trim());
-        guardia.setApellido(request.apellido().trim());
+        guardia.setNombre(FormatoNombre.normalizar(request.nombre()));
+        guardia.setApellido(FormatoNombre.normalizar(request.apellido()));
         log.info("Guardia {} modificado (contraseña cambiada: {})", id, cambiaPassword);
         return GuardiaResponse.from(guardia, cuenta.getEmail());
     }

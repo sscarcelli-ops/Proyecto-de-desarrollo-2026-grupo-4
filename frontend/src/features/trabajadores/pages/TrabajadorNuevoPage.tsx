@@ -31,6 +31,7 @@ import {
   type TrabajadorRequest,
 } from '../api/trabajadores';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
+import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
 
@@ -254,6 +255,7 @@ export function TrabajadorNuevoPage() {
             rules={[
               { required: true, message: 'El nombre es obligatorio' },
               { max: 100, message: 'Máximo 100 caracteres' },
+              reglaNombre,
             ]}
           >
             <Input placeholder="Ingresá el nombre" maxLength={100} />
@@ -265,6 +267,7 @@ export function TrabajadorNuevoPage() {
             rules={[
               { required: true, message: 'El apellido es obligatorio' },
               { max: 100, message: 'Máximo 100 caracteres' },
+              reglaNombre,
             ]}
           >
             <Input placeholder="Ingresá el apellido" maxLength={100} />

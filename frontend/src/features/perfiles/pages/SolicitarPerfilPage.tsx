@@ -8,6 +8,7 @@ import { BotonCerrarSesion } from '../../auth/components/BotonCerrarSesion';
 import { useMiSolicitud, useReenviarSolicitud, useSolicitarPerfil } from '../api/perfiles';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { reglaTelefono } from '../../../shared/lib/telefono';
+import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 
 type TipoRegistro = 'EMPRESA' | 'MONOTRIBUTISTA';
@@ -292,6 +293,7 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
               rules={[
                 { required: true, message: 'El nombre es obligatorio' },
                 { max: 100, message: 'El nombre no puede superar los 100 caracteres' },
+                reglaNombre,
               ]}
             >
               <Input placeholder="Nombre" maxLength={100} />
@@ -303,6 +305,7 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
               rules={[
                 { required: true, message: 'El apellido es obligatorio' },
                 { max: 100, message: 'El apellido no puede superar los 100 caracteres' },
+                reglaNombre,
               ]}
             >
               <Input placeholder="Apellido" maxLength={100} />

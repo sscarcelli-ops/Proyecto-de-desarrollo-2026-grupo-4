@@ -43,6 +43,7 @@ import { TarjetaDocumento } from '../components/TarjetaDocumento';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { usePantalla } from '../../../shared/hooks/usePantalla';
 import type { ApiSchema } from '../../../shared/api/types';
+import { reglaNombre } from '../../../shared/lib/nombre';
 
 type DocumentoResponse = ApiSchema<'DocumentoResponse'>;
 
@@ -414,6 +415,7 @@ export function DatosPersonalesPage() {
                     rules={[
                       { required: true, message: 'El nombre es obligatorio' },
                       { max: 100, message: 'Máximo 100 caracteres' },
+                      reglaNombre,
                     ]}
                   >
                     <Input placeholder="Ingresá tu nombre" maxLength={100} />
@@ -426,6 +428,7 @@ export function DatosPersonalesPage() {
                     rules={[
                       { required: true, message: 'El apellido es obligatorio' },
                       { max: 100, message: 'Máximo 100 caracteres' },
+                      reglaNombre,
                     ]}
                   >
                     <Input placeholder="Ingresá tu apellido" maxLength={100} />

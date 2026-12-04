@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.perfil;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
@@ -377,7 +378,7 @@ public class PerfilService {
         }
 
         p.setCuitCuil(cuit);
-        p.setRazonSocial(request.razonSocial().trim());
+        p.setRazonSocial(FormatoNombre.normalizar(request.razonSocial()));
     }
 
     /**
@@ -422,8 +423,8 @@ public class PerfilService {
         }
 
         p.setCuitCuil(cuil);
-        p.setNombre(request.nombre().trim());
-        p.setApellido(request.apellido().trim());
+        p.setNombre(FormatoNombre.normalizar(request.nombre()));
+        p.setApellido(FormatoNombre.normalizar(request.apellido()));
         p.setDniTitular(dni);
     }
 
@@ -463,8 +464,8 @@ public class PerfilService {
                 "El perfil no corresponde a un Monotributista", HttpStatus.FORBIDDEN);
         }
 
-        perfil.setNombre(request.nombre().trim());
-        perfil.setApellido(request.apellido().trim());
+        perfil.setNombre(FormatoNombre.normalizar(request.nombre()));
+        perfil.setApellido(FormatoNombre.normalizar(request.apellido()));
         perfilRepository.save(perfil);
         log.info("Perfil Monotributista {} actualizado", perfilId);
 
