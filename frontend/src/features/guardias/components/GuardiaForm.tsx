@@ -1,6 +1,7 @@
 import { Button, Col, Flex, Form, Input, Row } from 'antd';
 import type { FormInstance } from 'antd';
 import { CampoConfirmarPassword, CampoPasswordNueva } from '../../../shared/components/CamposPassword';
+import { reglaNombre } from '../../../shared/lib/nombre';
 
 // Los valores del alta (GuardiaRequest) y de la edición (GuardiaModificarRequest) coinciden; se agrega la confirmación
 interface GuardiaFormValues {
@@ -33,7 +34,7 @@ export function GuardiaForm({ form, loading, edicion = false, initialValues, onF
           <Form.Item
             name="nombre"
             label="Nombre"
-            rules={[{ required: true, whitespace: true, message: 'El nombre es obligatorio' }, { max: 100 }]}
+            rules={[{ required: true, whitespace: true, message: 'El nombre es obligatorio' }, { max: 100 }, reglaNombre]}
           >
             <Input maxLength={100} />
           </Form.Item>
@@ -42,7 +43,7 @@ export function GuardiaForm({ form, loading, edicion = false, initialValues, onF
           <Form.Item
             name="apellido"
             label="Apellido"
-            rules={[{ required: true, whitespace: true, message: 'El apellido es obligatorio' }, { max: 100 }]}
+            rules={[{ required: true, whitespace: true, message: 'El apellido es obligatorio' }, { max: 100 }, reglaNombre]}
           >
             <Input maxLength={100} />
           </Form.Item>

@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.barrio.dto.AsignarOperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.BarrioRequest;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
@@ -40,7 +41,7 @@ public class BarrioService {
     /** US-10: el barrio nace Inactivo y sin Operador (RN-10). No puede repetirse el nombre en la misma localidad. */
     @Transactional
     public Barrio crear(BarrioRequest request) {
-        String nombre = request.nombre().trim();
+        String nombre = FormatoNombre.normalizar(request.nombre());
         Localidad localidad = ubicacionService.obtenerLocalidad(request.localidadId());
         if (barrioRepository.existsByNombreIgnoreCaseAndLocalidadId(nombre, localidad.getId())) {
             throw barrioDuplicado();
@@ -87,7 +88,7 @@ public class BarrioService {
     @Transactional
     public Barrio modificar(Long id, BarrioRequest request) {
         Barrio barrio = obtener(id);
-        String nombre = request.nombre().trim();
+        String nombre = FormatoNombre.normalizar(request.nombre());
         Localidad localidad = ubicacionService.obtenerLocalidad(request.localidadId());
         if (barrioRepository.existsByNombreIgnoreCaseAndLocalidadIdAndIdNot(nombre, localidad.getId(), id)) {
             throw barrioDuplicado();

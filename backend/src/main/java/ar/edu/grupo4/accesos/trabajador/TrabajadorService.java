@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.trabajador;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
 import ar.edu.grupo4.accesos.common.exception.NotFoundException;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
@@ -71,8 +72,8 @@ public class TrabajadorService {
 
         Trabajador trabajador = new Trabajador();
         trabajador.setPerfilId(perfilId);
-        trabajador.setNombre(request.nombre().trim());
-        trabajador.setApellido(request.apellido().trim());
+        trabajador.setNombre(FormatoNombre.normalizar(request.nombre()));
+        trabajador.setApellido(FormatoNombre.normalizar(request.apellido()));
         trabajador.setDni(request.dni().trim());
 
         trabajador = trabajadorRepository.save(trabajador);
@@ -95,8 +96,8 @@ public class TrabajadorService {
     public Trabajador registrarMonotributista(Long perfilId, String nombre, String apellido, String dni) {
         Trabajador trabajador = new Trabajador();
         trabajador.setPerfilId(perfilId);
-        trabajador.setNombre(nombre.trim());
-        trabajador.setApellido(apellido.trim());
+        trabajador.setNombre(FormatoNombre.normalizar(nombre));
+        trabajador.setApellido(FormatoNombre.normalizar(apellido));
         trabajador.setDni(dni.trim());
 
         trabajador = trabajadorRepository.save(trabajador);
@@ -133,8 +134,8 @@ public class TrabajadorService {
             .orElseThrow(NotFoundException::new);
         validarNoDadoDeBaja(trabajador);
 
-        trabajador.setNombre(nombre.trim());
-        trabajador.setApellido(apellido.trim());
+        trabajador.setNombre(FormatoNombre.normalizar(nombre));
+        trabajador.setApellido(FormatoNombre.normalizar(apellido));
         trabajadorRepository.save(trabajador);
         log.info("Trabajador {} sincronizado con nuevos datos del Monotributista {}", trabajador.getId(), perfilId);
     }
@@ -208,8 +209,8 @@ public class TrabajadorService {
         Trabajador trabajador = buscarDelPerfil(perfilId, trabajadorId);
         validarNoDadoDeBaja(trabajador);
 
-        trabajador.setNombre(request.nombre().trim());
-        trabajador.setApellido(request.apellido().trim());
+        trabajador.setNombre(FormatoNombre.normalizar(request.nombre()));
+        trabajador.setApellido(FormatoNombre.normalizar(request.apellido()));
 
         return TrabajadorResponse.from(trabajador, calcularEstadoDocumental(trabajador));
     }

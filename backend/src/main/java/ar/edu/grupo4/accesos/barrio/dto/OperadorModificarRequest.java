@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.barrio.dto;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.validacion.FormatoTelefono;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -12,10 +13,12 @@ import jakarta.validation.constraints.Size;
 public record OperadorModificarRequest(
     @NotBlank(message = "El nombre es obligatorio")
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
+    @Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)
     String nombre,
 
     @NotBlank(message = "El apellido es obligatorio")
     @Size(max = 100, message = "El apellido no puede superar los 100 caracteres")
+    @Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)
     String apellido,
 
     @NotBlank(message = "El teléfono es obligatorio")

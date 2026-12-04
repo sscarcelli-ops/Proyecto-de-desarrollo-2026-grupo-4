@@ -2,6 +2,7 @@ import { Button, Col, Flex, Form, Input, Row } from 'antd';
 import type { FormInstance } from 'antd';
 import { CampoPasswordNueva } from '../../../shared/components/CamposPassword';
 import { reglaTelefono } from '../../../shared/lib/telefono';
+import { reglaNombre } from '../../../shared/lib/nombre';
 import type { OperadorRequest } from '../api/operadores';
 
 // Valores que se muestran al editar (US-16)
@@ -45,7 +46,7 @@ export function OperadorForm({
           <Form.Item
             name="nombre"
             label="Nombre"
-            rules={[{ required: true, whitespace: true, message: 'El nombre es obligatorio' }, { max: 100 }]}
+            rules={[{ required: true, whitespace: true, message: 'El nombre es obligatorio' }, { max: 100 }, reglaNombre]}
           >
             <Input maxLength={100} />
           </Form.Item>
@@ -54,7 +55,7 @@ export function OperadorForm({
           <Form.Item
             name="apellido"
             label="Apellido"
-            rules={[{ required: true, whitespace: true, message: 'El apellido es obligatorio' }, { max: 100 }]}
+            rules={[{ required: true, whitespace: true, message: 'El apellido es obligatorio' }, { max: 100 }, reglaNombre]}
           >
             <Input maxLength={100} />
           </Form.Item>

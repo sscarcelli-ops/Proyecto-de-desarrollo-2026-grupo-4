@@ -1,5 +1,6 @@
 package ar.edu.grupo4.accesos.perfil.dto;
 
+import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.common.validacion.FormatoTelefono;
 import ar.edu.grupo4.accesos.perfil.TipoPerfil;
 import jakarta.validation.constraints.NotNull;
@@ -24,9 +25,11 @@ public record SolicitarPerfilRequest(
     String cuil,          // Monotributista
 
     @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
+    @Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)
     String nombre,        // Monotributista
 
     @Size(max = 100, message = "El apellido no puede superar los 100 caracteres")
+    @Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)
     String apellido,      // Monotributista
 
     @Size(max = 10, message = "El DNI no puede superar los 10 caracteres")
