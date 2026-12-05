@@ -40,6 +40,8 @@ export const MENU_ITEMS: AppMenuItem[] = [
   { path: PATHS.datosPersonales, label: 'Datos personales', icon: <UserOutlined />, roles: ['MONOTRIBUTISTA'] },
   // US-31 (Empresa) y US-46 (Monotributista): Historial de accesos propio
   { path: PATHS.historialPropio, label: 'Historial de accesos', icon: <HistoryOutlined />, roles: ['EMPRESA', 'MONOTRIBUTISTA'] },
+  // US-30 (Empresa y Monotributista): Barrios privados habilitados para operar
+  { path: PATHS.barriosHabilitados, label: 'Barrios habilitados', icon: <HomeOutlined />, roles: ['EMPRESA', 'MONOTRIBUTISTA'] },
 ];
 
 /** Opciones visibles para los roles del usuario (RF-22). */

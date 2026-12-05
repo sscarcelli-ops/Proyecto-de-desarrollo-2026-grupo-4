@@ -212,4 +212,23 @@ class HabilitacionBarrioServiceTest {
         verify(perfilRepository, never()).habilitarEnBarrio(anyLong(), anyLong());
         verify(perfilRepository, never()).deshabilitarEnBarrio(anyLong(), anyLong());
     }
+
+    // ── US-30: Consultar barrios habilitados de un perfil ────────────────────────────
+
+    @Test
+    @DisplayName("US-30: devuelve los ids de barrios habilitados para el perfil")
+    void barriosHabilitadosIds_devuelveIdsDelPerfil() {
+        when(perfilRepository.barriosHabilitadosDePerfil(42L)).thenReturn(List.of(1L, 3L));
+
+        assertThat(service.barriosHabilitadosIds(42L)).containsExactly(1L, 3L);
+        verify(perfilRepository).barriosHabilitadosDePerfil(42L);
+    }
+
+    @Test
+    @DisplayName("US-30: si el perfil no tiene habilitaciones devuelve lista vacía")
+    void barriosHabilitadosIds_sinHabilitaciones_devuelveListaVacia() {
+        when(perfilRepository.barriosHabilitadosDePerfil(42L)).thenReturn(List.of());
+
+        assertThat(service.barriosHabilitadosIds(42L)).isEmpty();
+    }
 }

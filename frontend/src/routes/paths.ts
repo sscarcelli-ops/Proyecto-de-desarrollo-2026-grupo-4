@@ -31,4 +31,5 @@ export const PATHS = {
   trabajadorEditar: '/trabajadores/:id/editar', // US-26
   datosPersonales: '/datos-personales', // US-24: Datos personales del Monotributista (RF-09, RN-07)
   historialPropio: '/historial', // US-31 (Empresa) y US-46 (Monotributista): historial de accesos propio
+  barriosHabilitados: '/barrios-habilitados', // US-30: barrios activos donde Empresa o Monotributista está habilitado (RI-03)
 } as const;

@@ -555,4 +555,32 @@ class BarrioServiceTest {
             .isInstanceOf(NotFoundException.class)
             .hasMessage("El barrio no existe.");
     }
+
+    // ---- US-30
+
+    @Test
+    @DisplayName("US-30: listarActivosPorIds pide solo barrios ACTIVOS en orden alfabético")
+    void listarActivosPorIdsPideSoloActivosOrdenadosPorNombre() {
+        List<Long> ids = List.of(7L, 8L);
+        Page<Barrio> pagina = new PageImpl<>(List.of(barrioExistente()));
+        when(repository.findByIdInAndEstado(eq(ids), eq(EstadoBarrio.ACTIVO), any())).thenReturn(pagina);
+
+        assertThat(service.listarActivosPorIds(ids, PageRequest.of(1, 10))).isSameAs(pagina);
+
+        ArgumentCaptor<Pageable> pedido = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).findByIdInAndEstado(eq(ids), eq(EstadoBarrio.ACTIVO), pedido.capture());
+        assertThat(pedido.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(pedido.getValue().getPageSize()).isEqualTo(10);
+        assertThat(pedido.getValue().getSort()).isEqualTo(Sort.by("nombre", "id"));
+    }
+
+    @Test
+    @DisplayName("US-30: listarActivosPorIds con lista vacía o null no consulta el repositorio")
+    void listarActivosPorIdsSinIdsDevuelvePaginaVaciaSinConsultar() {
+        Pageable pageable = PageRequest.of(0, 10);
+
+        assertThat(service.listarActivosPorIds(List.of(), pageable).getContent()).isEmpty();
+        assertThat(service.listarActivosPorIds(null, pageable).getContent()).isEmpty();
+        verify(repository, never()).findByIdInAndEstado(any(), any(), any());
+    }
 }
