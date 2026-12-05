@@ -2,6 +2,8 @@ package ar.edu.grupo4.accesos.auth;
 
 import ar.edu.grupo4.accesos.auth.dto.ActivacionRequest;
 import ar.edu.grupo4.accesos.auth.dto.ValidarActivacionRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth/activacion")
 @RequiredArgsConstructor
+@Tag(name = "Activación del Administrador", description = "US-01: alta del Administrador inicial con el código de activación. Públicos; con el Administrador creado responden 404")
 public class ActivacionController {
 
     private final ActivacionService activacionService;
@@ -28,6 +31,7 @@ public class ActivacionController {
     // (ActivacionCerradaInterceptor) si ya hay Administrador, y entonces muestra "página no encontrada"
     @GetMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Consultar si la activación sigue abierta")
     public void disponible() {
         // Sin cuerpo: la respuesta la decide el interceptor
     }
@@ -35,6 +39,7 @@ public class ActivacionController {
     // "Activación de cuenta": 204 si el código sirve para pasar a "Registrate"
     @PostMapping("/validar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Validar el código de activación")
     public void validar(@Valid @RequestBody ValidarActivacionRequest request) {
         activacionService.validar(request.token());
     }
@@ -42,6 +47,7 @@ public class ActivacionController {
     // "Registrate": crea el Administrador y consume el código. Sin token de sesión: después inicia sesión en el login
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Crear el Administrador inicial y consumir el código")
     public void activar(@Valid @RequestBody ActivacionRequest request) {
         activacionService.activar(request);
     }

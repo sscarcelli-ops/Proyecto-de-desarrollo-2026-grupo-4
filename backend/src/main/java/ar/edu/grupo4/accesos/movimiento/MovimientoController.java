@@ -6,6 +6,8 @@ import ar.edu.grupo4.accesos.movimiento.dto.EntidadFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoHistorialResponse;
 import ar.edu.grupo4.accesos.usuario.UsuarioActual;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -29,12 +31,14 @@ import java.util.Set;
 @RequestMapping("/api/barrio/movimientos")
 @PreAuthorize("hasRole('OPERADOR')")
 @RequiredArgsConstructor
+@Tag(name = "Historial del barrio", description = "US-36: historial de accesos del barrio (Operador)")
 public class MovimientoController {
 
     private final MovimientoService movimientoService;
     private final UsuarioActual usuarioActual;
 
     @GetMapping
+    @Operation(summary = "Consultar el historial de accesos del barrio, paginado y con filtros")
     public PageResponse<MovimientoHistorialResponse> consultarHistorial(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
@@ -51,6 +55,7 @@ public class MovimientoController {
     }
 
     @GetMapping("/entidades")
+    @Operation(summary = "Listar las Empresas y Monotributistas para el filtro del historial")
     public List<EntidadFiltroResponse> listarEntidadesFiltro() {
         Long barrioId = usuarioActual.barrioId();
         return movimientoService.listarEntidadesFiltro(barrioId);

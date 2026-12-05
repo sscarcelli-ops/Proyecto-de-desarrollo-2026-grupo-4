@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import type { Key, ReactNode } from 'react';
 import { Card, Flex, Skeleton, Table, Typography } from 'antd';
 import type { TableProps } from 'antd';
 import type { AnyObject } from 'antd/es/_util/type';
 import { palette } from '../../app/theme';
 import { usePantalla } from '../hooks/usePantalla';
+import { useAncho } from '../hooks/useAncho';
 
 const { Text } = Typography;
 
@@ -22,6 +22,16 @@ const { Text } = Typography;
  * En la tarjeta, cada columna se dibuja con su propio `render` (el mismo de la tabla): un Tag, un Switch o un menú
  * se ven igual y hacen lo mismo. Las columnas se identifican por `key` o, si no tienen, por `dataIndex`.
  * La paginación de cada pantalla va aparte (todas usan pagination={false} y un <Pagination> debajo).
+ *
+ * Anchos de columna: la tabla siempre ocupa todo el ancho, así que el espacio que sobra va a alguna columna.
+ * - Una columna sin `width` se queda con TODO lo que sobra: sirve para textos largos (email, dirección), pero si es la
+ *   única, en una tabla de 4 columnas termina ocupando casi toda la pantalla.
+ * - Con `width` en todas, lo que sobra se reparte en proporción. Conviene que sumen unos 860-950 (y usar esa suma
+ *   como scroll.x): entra al lado del menú en una pantalla de 1280 y en pantallas más anchas sobra poco.
+ * - Evitar un scroll.x entre ~645 y ~835: desde 992 px el menú lateral se abre (265 px) y por debajo se cierra (80 px),
+ *   así que al achicar la ventana la tabla gana espacio de golpe (le quedan ~645 px a los 992 y ~830 a los 991).
+ *   Con un mínimo en ese rango pasa de tabla a tarjetas, vuelve a tabla al cerrarse el menú y otra vez a tarjetas.
+ *   Con 860-950 o con 640 o menos, el cambio es uno solo.
  */
 interface TablaResponsivaProps<T extends AnyObject> extends TableProps<T> {
   /** Columna que encabeza la tarjeta (ej. el nombre). */
@@ -76,18 +86,7 @@ export function TablaResponsiva<T extends AnyObject>({ columnaTitulo, columnaAcc
   const { esCelular } = usePantalla();
 
   // Ancho disponible para la tabla, medido en vivo (cambia al girar la tablet o achicar la ventana)
-  const contenedor = useRef<HTMLDivElement>(null);
-  const [ancho, setAncho] = useState<number | null>(null);
-  // useLayoutEffect: mide antes de que se vea la pantalla, así una tabla que no entra no aparece un instante
-  // como tabla y después como tarjetas
-  useLayoutEffect(() => {
-    const elemento = contenedor.current;
-    if (!elemento) return;
-    setAncho(elemento.getBoundingClientRect().width);
-    const observador = new ResizeObserver(([entrada]) => setAncho(entrada.contentRect.width));
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, []);
+  const [contenedor, ancho] = useAncho<HTMLDivElement>();
 
   const anchoMinimo = typeof props.scroll?.x === 'number' ? props.scroll.x : null;
   const noEntra = anchoMinimo !== null && ancho !== null && ancho < anchoMinimo;

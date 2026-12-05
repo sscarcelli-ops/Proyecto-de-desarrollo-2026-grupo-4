@@ -140,7 +140,7 @@ export function OperadoresPage() {
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
-          scroll={{ x: 820 }}
+          scroll={{ x: 860 }}
           pagination={false}
           locale={{
             // US-15 CA-5

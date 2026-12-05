@@ -138,10 +138,11 @@ export function EmpresasPage() {
 
   const columnas: ColumnsType<PerfilResponse> = [
     {
-      title: <span style={{ fontWeight: 600, color: palette.text }}>Empresa/Mono.</span>,
+      title: <span style={{ fontWeight: 600, color: palette.text }}>Empresa/Monotributista</span>,
       key: 'nombre',
-      // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
-      width: 340,
+      // Los anchos suman 860 (scroll.x): entra al lado del menú en una pantalla de 1280 y lo que sobra en pantallas
+      // más anchas se reparte entre todas, así el nombre no se queda con casi toda la tabla
+      width: 300,
       render: (_, p) => (
         <span style={{ fontWeight: 500 }}>
           {p.tipo === 'EMPRESA' ? p.razonSocial : `${p.nombre ?? ''} ${p.apellido ?? ''}`.trim()}
@@ -151,7 +152,7 @@ export function EmpresasPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>CUIT/CUIL</span>,
       dataIndex: 'cuitCuil',
-      width: 170,
+      width: 200,
       align: 'center',
     },
     {
@@ -164,7 +165,7 @@ export function EmpresasPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>Detalle</span>,
       key: 'detalle',
-      width: 100,
+      width: 140,
       align: 'center',
       render: (_, p) => (
         <Button
@@ -237,6 +238,7 @@ export function EmpresasPage() {
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
+          scroll={{ x: 860 }}
           locale={{
             emptyText: (
               <EstadoVacio mensaje={<>

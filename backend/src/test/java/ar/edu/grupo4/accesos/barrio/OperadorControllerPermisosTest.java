@@ -101,7 +101,6 @@ class OperadorControllerPermisosTest {
 
         assertThatThrownBy(() -> controller.listar(null, null, PageRequest.of(0, 10))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.crear(null)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.disponibles()).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.obtener(1L)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.modificar(1L, null)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(service);

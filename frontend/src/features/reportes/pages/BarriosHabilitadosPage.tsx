@@ -38,13 +38,13 @@ export function BarriosHabilitadosPage() {
       title: 'Barrio',
       dataIndex: 'nombre',
       key: 'nombre',
-      width: esEmpresa ? 150 : 210,
+      width: esEmpresa ? 140 : 210,
       ellipsis: true,
     },
     {
       title: 'Localidad',
       key: 'ubicacion',
-      width: esEmpresa ? 180 : 220,
+      width: esEmpresa ? 170 : 215,
       ellipsis: true,
       render: (_, barrio) =>
         textoUbicacion(barrio.provincia, barrio.localidad) ?? (
@@ -55,7 +55,7 @@ export function BarriosHabilitadosPage() {
       title: 'Dirección',
       dataIndex: 'direccion',
       key: 'direccion',
-      width: esEmpresa ? 190 : 220,
+      width: esEmpresa ? 180 : 215,
       ellipsis: true,
     },
     // Atajo al historial de la Empresa (US-31) ya filtrado por este barrio
@@ -64,7 +64,7 @@ export function BarriosHabilitadosPage() {
           {
             title: 'Accesos',
             key: 'accesos',
-            width: 130,
+            width: 150,
             align: 'center',
             render: (_: unknown, barrio: BarrioHabilitado) => (
               <Button
@@ -105,8 +105,10 @@ export function BarriosHabilitadosPage() {
           className="tabla-redondeada"
           rowKey="id"
           tableLayout="fixed"
-          // Todas las columnas con ancho y la suma como scroll.x: entra sin barra lateral desde los 768 px
-          scroll={{ x: 650 }}
+          // Todas las columnas con ancho y la suma como scroll.x: si no entra, se ve en tarjetas (sin barra lateral).
+          // La de Accesos tiene que alcanzar para el botón entero, si no lo corta y empuja la tabla.
+          // 640 y no más: ver en TablaResponsiva por qué un mínimo entre ~665 y ~850 alterna tabla y tarjetas.
+          scroll={{ x: 640 }}
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}

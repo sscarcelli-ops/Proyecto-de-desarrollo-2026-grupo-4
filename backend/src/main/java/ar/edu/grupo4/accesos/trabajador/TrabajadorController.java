@@ -6,6 +6,8 @@ import ar.edu.grupo4.accesos.trabajador.dto.DocumentoRequest;
 import ar.edu.grupo4.accesos.trabajador.dto.TrabajadorEditarRequest;
 import ar.edu.grupo4.accesos.trabajador.dto.TrabajadorRequest;
 import ar.edu.grupo4.accesos.trabajador.dto.TrabajadorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +44,7 @@ import java.util.Set;
 @RequestMapping("/api/trabajadores")
 @PreAuthorize("hasRole('EMPRESA')")
 @RequiredArgsConstructor
+@Tag(name = "Trabajadores", description = "Trabajadores de la Empresa, con su foto y documentación")
 public class TrabajadorController {
 
     // Columnas por las que se puede ordenar con ?sort= (OrdenPermitido)
@@ -62,6 +65,7 @@ public class TrabajadorController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED) // 201: recurso creado correctamente
+    @Operation(summary = "Registrar un trabajador")
     public TrabajadorResponse crear(
             @Valid @RequestBody TrabajadorRequest request) {
 
@@ -86,6 +90,7 @@ public class TrabajadorController {
      *   - sort = {"nombre", "apellido"} (orden alfabético por defecto, RNF-08)
      */
     @GetMapping
+    @Operation(summary = "Listar los trabajadores, paginado y con filtros")
     public PageResponse<TrabajadorResponse> listar(
             @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
             @RequestParam(required = false) EstadoDocumental estadoDocumental,
@@ -106,6 +111,7 @@ public class TrabajadorController {
      * para no revelar la existencia de trabajadores ajenos).
      */
     @GetMapping("/{id}")
+    @Operation(summary = "Obtener un trabajador")
     public TrabajadorResponse obtener(
             @PathVariable Long id) {
 
@@ -118,6 +124,7 @@ public class TrabajadorController {
      * La foto y documentos se modifican aparte (US-28, S2).
      */
     @PutMapping("/{id}")
+    @Operation(summary = "Modificar nombre y apellido de un trabajador")
     public TrabajadorResponse editar(
             @PathVariable Long id,
             @Valid @RequestBody TrabajadorEditarRequest request) {
@@ -134,6 +141,7 @@ public class TrabajadorController {
      * Inhabilita únicamente este vínculo en todos los barrios (RN-05).
      */
     @PostMapping("/{id}/baja")
+    @Operation(summary = "Dar de baja a un trabajador")
     public TrabajadorResponse darDeBaja(
             @PathVariable Long id) {
 
@@ -146,6 +154,7 @@ public class TrabajadorController {
      * para ingresar según el estado de su documentación legal.
      */
     @PostMapping("/{id}/reincorporar")
+    @Operation(summary = "Reincorporar a un trabajador dado de baja")
     public TrabajadorResponse reincorporar(
             @PathVariable Long id) {
 
@@ -160,6 +169,7 @@ public class TrabajadorController {
      * Carga o renueva un documento (ART o Seguro de Vida) para un trabajador.
      */
     @PostMapping(value = "/{id}/documentos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Cargar o renovar la ART o el Seguro de Vida de un trabajador")
     public TrabajadorResponse cargarDocumento(
             @PathVariable Long id,
             @Valid @ModelAttribute DocumentoRequest request) {
@@ -171,6 +181,7 @@ public class TrabajadorController {
      * Elimina un documento legal de un trabajador.
      */
     @DeleteMapping("/{id}/documentos/{tipo}")
+    @Operation(summary = "Eliminar un documento de un trabajador")
     public TrabajadorResponse eliminarDocumento(
             @PathVariable Long id,
             @PathVariable TipoDocumento tipo) {
@@ -182,6 +193,7 @@ public class TrabajadorController {
      * Descarga el archivo PDF de un documento legal de un trabajador.
      */
     @GetMapping("/{id}/documentos/{tipo}/archivo")
+    @Operation(summary = "Ver el PDF de un documento de un trabajador")
     public ResponseEntity<Resource> descargarDocumento(
             @PathVariable Long id,
             @PathVariable TipoDocumento tipo) {
@@ -201,6 +213,7 @@ public class TrabajadorController {
      * Sube o reemplaza la foto de perfil del trabajador.
      */
     @PostMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Cargar o reemplazar la foto de un trabajador")
     public TrabajadorResponse cargarFoto(
             @PathVariable Long id,
             @RequestParam("foto") MultipartFile foto) {
@@ -212,6 +225,7 @@ public class TrabajadorController {
      * Elimina la foto de perfil del trabajador.
      */
     @DeleteMapping("/{id}/foto")
+    @Operation(summary = "Eliminar la foto de un trabajador")
     public TrabajadorResponse eliminarFoto(
             @PathVariable Long id) {
 
@@ -222,6 +236,7 @@ public class TrabajadorController {
      * Descarga la foto de perfil del trabajador.
      */
     @GetMapping("/{id}/foto")
+    @Operation(summary = "Ver la foto de un trabajador")
     public ResponseEntity<Resource> descargarFoto(
             @PathVariable Long id) {
 

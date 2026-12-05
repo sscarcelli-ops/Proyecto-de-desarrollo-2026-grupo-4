@@ -12,7 +12,6 @@ export type OperadorModificarRequest = ApiSchema<'OperadorModificarRequest'>;
 
 export const operadoresKeys = {
   all: ['operadores'] as const,
-  disponibles: ['operadores', 'disponibles'] as const,
   detalle: (id: string) => ['operadores', 'detalle', id] as const,
 };
 
@@ -26,7 +25,7 @@ export function useCrearOperador() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: crearOperador,
-    // Para que los listados de Operadores (US-15) y de disponibles (US-45) vuelvan a pedirse
+    // Para que el listado de Operadores (US-15) y el selector de disponibles (US-45) vuelvan a pedirse
     onSuccess: () => queryClient.invalidateQueries({ queryKey: operadoresKeys.all }),
   });
 }
@@ -47,19 +46,6 @@ export function useModificarOperador(id: string) {
     mutationFn: async (body: OperadorModificarRequest) => (await httpClient.put<Operador>(`/operadores/${id}`, body)).data,
     // operadoresKeys.all es prefijo: refresca el listado (US-15), los disponibles (US-45) y este detalle
     onSuccess: () => queryClient.invalidateQueries({ queryKey: operadoresKeys.all }),
-  });
-}
-
-// US-45: Operadores sin barrio, para elegir a quién asignar
-async function getOperadoresDisponibles(): Promise<Operador[]> {
-  const { data } = await httpClient.get<Operador[]>('/operadores/disponibles');
-  return data;
-}
-
-export function useOperadoresDisponibles() {
-  return useQuery({
-    queryKey: operadoresKeys.disponibles,
-    queryFn: getOperadoresDisponibles,
   });
 }
 
@@ -105,11 +91,37 @@ async function listarOperadores({ page, size = 10, q, estado }: FiltrosOperadore
   return data;
 }
 
-export function useOperadores(filtros: FiltrosOperadores) {
+export function useOperadores(
+  filtros: FiltrosOperadores,
+  { habilitado = true, vigenciaMs = 0 }: { habilitado?: boolean; vigenciaMs?: number } = {},
+) {
   return useQuery({
     // operadoresKeys.all es prefijo: crear o asignar un Operador vuelve a pedir el listado
     queryKey: [...operadoresKeys.all, 'listado', filtros],
     queryFn: () => listarOperadores(filtros),
     placeholderData: (prev) => prev,
+    enabled: habilitado,
+    staleTime: vigenciaMs,
   });
+}
+
+/** Cuántos Operadores muestra el selector de "Asignar Operador" por búsqueda (US-45). */
+export const OPERADORES_POR_BUSQUEDA = 20;
+/** Desde cuántas letras busca el selector: con menos, muestra los primeros en orden alfabético. */
+export const MINIMO_LETRAS_BUSQUEDA = 3;
+
+/**
+ * US-45: Operadores disponibles para el selector de "Asignar Operador". La búsqueda la hace el backend con el listado
+ * paginado (US-15): llegan como mucho OPERADORES_POR_BUSQUEDA, aunque haya miles en la base. Solo se pide con el
+ * desplegable abierto (habilitado), así el listado de barrios no consulta nada por cada fila sin Operador.
+ */
+export function useBuscarOperadoresDisponibles(texto: string, habilitado: boolean) {
+  const q = texto.trim().length >= MINIMO_LETRAS_BUSQUEDA ? texto.trim() : undefined;
+  return useOperadores(
+    { page: 1, size: OPERADORES_POR_BUSQUEDA, estado: 'DISPONIBLE', q },
+    // Reabrir el selector o repetir una búsqueda dentro de 30 segundos usa lo que ya llegó, sin consultar de nuevo.
+    // Asignar, reemplazar o crear un Operador invalida operadoresKeys.all, así que lo propio se ve al instante; si
+    // otro Administrador tomó al Operador mientras tanto, el backend rechaza la asignación y la lista se refresca.
+    { habilitado, vigenciaMs: 30_000 },
+  );
 }

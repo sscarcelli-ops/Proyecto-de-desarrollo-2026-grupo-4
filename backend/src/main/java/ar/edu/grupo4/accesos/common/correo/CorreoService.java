@@ -19,7 +19,7 @@ import org.springframework.util.StringUtils;
  *       correos en http://localhost:8025. No necesita credenciales.</li>
  *   <li>Producción: el SMTP real de la institución (o Gmail con contraseña de aplicación).</li>
  *   <li>Sin MAIL_HOST (por ejemplo, el backend desde el IDE sin Mailpit): no se envía y el contenido se muestra en el
- *       log, la alternativa que aceptó el profesor. Como puede traer un enlace de un solo uso, con el perfil prod el
+ *       log, para poder seguir el flujo en desarrollo. Como puede traer un enlace de un solo uso, con el perfil prod el
  *       contenido no se muestra (app.correo.mostrar-en-log en application-prod.yml).</li>
  * </ul>
  * Quien llama registra en el log a quién se le mandó (por id): acá no se escribe el email del destinatario (T-10).

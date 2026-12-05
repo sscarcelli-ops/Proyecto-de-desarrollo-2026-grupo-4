@@ -6,13 +6,15 @@ import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
 import { getErrorMessage } from '../../../shared/lib/apiError';
-import { useMiBarrio } from '../../barrios/api/barrios';
+import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
 import { useEntidadesFiltro, useHistorialAccesos, type FiltrosHistorial, type MovimientoHistorial } from '../api/movimientos';
 import { palette } from '../../../app/theme';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
+import { useAncho } from '../../../shared/hooks/useAncho';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
 
 const { RangePicker } = DatePicker;
 
@@ -28,9 +30,14 @@ const fechaValida = (valor: string) =>
  */
 export function HistorialAccesosPage() {
   const url = useParametrosUrl();
+  // En el celular cada filtro ocupa su renglón entero y los botones van abajo, a todo el ancho
+  const { esCelular } = usePantalla();
+  // Lo que ocupan los filtros en una sola fila: fechas 260 + DNI 160 + barrio 220, los botones (~196 con Limpiar)
+  // y 16 entre cada uno. Si no entra, los botones bajan a su fila y se estiran, como en el celular.
+  const [refFiltros, anchoFiltros] = useAncho<HTMLDivElement>();
+  const botonesAbajo = esCelular || (anchoFiltros !== null && anchoFiltros < 260 + 160 + 220 + 196 + 16 * 3);
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
-  const { data: barrio } = useMiBarrio();
 
   // Filtros desde la URL para persistencia al recargar o volver. Un valor escrito a mano que no es válido
   // (fecha mal formada, DNI con letras, entidad que no es un número) se ignora, como en los demás listados.
@@ -145,16 +152,17 @@ export function HistorialAccesosPage() {
   return (
     // Mismo ancho que los demás listados (sin un máximo propio)
     <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <NombreBarrioOperador />
       <EncabezadoPagina
-        titulo={barrio?.nombre ? `Historial de accesos - ${barrio.nombre}` : 'Historial de accesos'}
+        titulo="Historial de accesos"
         descripcion="Registro cronológico de ingresos y egresos de trabajadores en el barrio"
         filtros={
           <Card
             size="small"
             style={{ width: '100%', borderRadius: 8, backgroundColor: palette.surface, borderColor: palette.borderSoft }}
           >
-            <Flex wrap="wrap" gap={16} align="flex-end">
-              <Flex vertical gap={4}>
+            <Flex ref={refFiltros} wrap="wrap" gap={16} align="flex-end">
+              <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                 <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
                   Rango de fechas
                 </Typography.Text>
@@ -163,11 +171,11 @@ export function HistorialAccesosPage() {
                   onChange={(fechas) => setRangoFechas(fechas as [Dayjs | null, Dayjs | null])}
                   format="DD/MM/YYYY"
                   placeholder={['Desde', 'Hasta']}
-                  style={{ width: 260 }}
+                  style={{ width: esCelular ? '100%' : 260 }}
                 />
               </Flex>
 
-              <Flex vertical gap={4}>
+              <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                 <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
                   DNI
                 </Typography.Text>
@@ -177,11 +185,11 @@ export function HistorialAccesosPage() {
                   onChange={(e) => setDniInput(e.target.value.replace(/\D/g, ''))}
                   onPressEnter={onFiltrar}
                   maxLength={10}
-                  style={{ width: 160 }}
+                  style={{ width: esCelular ? '100%' : 160 }}
                 />
               </Flex>
 
-              <Flex vertical gap={4}>
+              <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                 <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
                   Empresa / Monotributista
                 </Typography.Text>
@@ -189,7 +197,7 @@ export function HistorialAccesosPage() {
                 <Select<number | 'TODOS'>
                   value={perfilIdInput ?? 'TODOS'}
                   onChange={(val) => setPerfilIdInput(val === 'TODOS' ? undefined : val)}
-                  style={{ minWidth: 220 }}
+                  style={{ minWidth: 220, width: esCelular ? '100%' : undefined }}
                   options={[
                     { value: 'TODOS', label: 'Todos' },
                     ...(entidades?.map((e) => ({
@@ -200,13 +208,18 @@ export function HistorialAccesosPage() {
                 />
               </Flex>
 
-              <Flex gap={8} style={{ marginLeft: 'auto' }}>
+              <Flex gap={8} style={botonesAbajo ? { width: '100%' } : { marginLeft: 'auto' }}>
                 {hayFiltrosActivos && (
-                  <Button icon={<ClearOutlined />} onClick={onLimpiar}>
+                  <Button icon={<ClearOutlined />} onClick={onLimpiar} style={botonesAbajo ? { flex: 1 } : undefined}>
                     Limpiar
                   </Button>
                 )}
-                <Button type="primary" icon={<SearchOutlined />} onClick={onFiltrar}>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  onClick={onFiltrar}
+                  style={botonesAbajo ? { flex: 1 } : undefined}
+                >
                   Filtrar
                 </Button>
               </Flex>
@@ -226,7 +239,7 @@ export function HistorialAccesosPage() {
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
-          scroll={{ x: 800 }}
+          scroll={{ x: 860 }}
           locale={{
             emptyText: (
               <EstadoVacio error={Boolean(error)} mensaje={<>

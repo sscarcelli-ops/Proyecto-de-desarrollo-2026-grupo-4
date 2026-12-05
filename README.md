@@ -127,7 +127,7 @@ cd backend
 ```
 
 Al arrancar, Flyway aplica los scripts de `src/main/resources/db/migration` y Hibernate valida
-las entidades contra las tablas (`ddl-auto: validate`). Prueba rápida: `GET http://localhost:8080/api/ping`.
+las entidades contra las tablas (`ddl-auto: validate`). Prueba rápida: abrir Swagger (abajo) y ver que carga la lista de endpoints.
 
 Contrato de la API (Swagger, solo en `dev`): http://localhost:8080/swagger-ui.html
 
