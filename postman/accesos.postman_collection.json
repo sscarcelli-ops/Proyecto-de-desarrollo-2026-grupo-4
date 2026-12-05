@@ -3531,6 +3531,35 @@
               ]
             }
           }
+        },
+        {
+          "name": "Barrios habilitados propios (no es del Operador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/barrios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "barrios"
+              ]
+            }
+          }
         }
       ]
     },
@@ -4474,6 +4503,89 @@
               ]
             }
           }
+        },
+        {
+          "name": "Barrios habilitados (US-30)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Viene paginado\", () => pm.expect(pm.response.json()).to.have.property(\"totalElements\"));",
+                  "",
+                  "pm.test(\"Incluye Barrio Los Álamos\", () => {",
+                  "    const nombres = pm.response.json().content.map((b) => b.nombre);",
+                  "    pm.expect(nombres).to.include(\"Barrio Los Álamos\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/barrios?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "barrios"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Barrios habilitados ordenados por un campo no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"ORDEN_INVALIDO\", () => pm.expect(pm.response.json().code).to.eql(\"ORDEN_INVALIDO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/barrios?sort=nombre",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "barrios"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "nombre"
+                }
+              ]
+            }
+          }
         }
       ]
     },
@@ -4880,6 +4992,49 @@
                 "api",
                 "propio",
                 "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis barrios habilitados (US-30)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Viene paginado\", () => pm.expect(pm.response.json()).to.have.property(\"totalElements\"));",
+                  "",
+                  "pm.test(\"Contenido es una lista\", () => pm.expect(pm.response.json().content).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/propio/barrios?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "propio",
+                "barrios"
               ],
               "query": [
                 {

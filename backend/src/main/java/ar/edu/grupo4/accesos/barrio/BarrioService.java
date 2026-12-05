@@ -67,6 +67,19 @@ public class BarrioService {
         return barrioRepository.listarConFiltro(estado, filtro == FiltroBarrio.SIN_OPERADOR, ordenado);
     }
 
+    /**
+     * US-30: barrios activos dentro de los ids dados, paginados y ordenados alfabéticamente (RNF-08).
+     * Evita consultar la base si la colección llega vacía.
+     */
+    @Transactional(readOnly = true)
+    public Page<Barrio> listarActivosPorIds(Collection<Long> ids, Pageable pageable) {
+        if (ids == null || ids.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        Pageable ordenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by("nombre", "id"));
+        return barrioRepository.findByIdInAndEstado(ids, EstadoBarrio.ACTIVO, ordenado);
+    }
+
     /** US-11: datos de un barrio para precargar el formulario de edición. */
     @Transactional(readOnly = true)
     public Barrio obtener(Long id) {

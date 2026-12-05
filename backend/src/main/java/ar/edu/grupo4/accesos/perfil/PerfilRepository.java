@@ -121,4 +121,8 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
     @Query(value = "DELETE FROM habilitacion_barrio WHERE perfil_id = :perfilId AND barrio_id = :barrioId",
         nativeQuery = true)
     void deshabilitarEnBarrio(@Param("perfilId") Long perfilId, @Param("barrioId") Long barrioId);
+
+    /** US-30: ids de los barrios en los que el perfil está habilitado. */
+    @Query(value = "SELECT barrio_id FROM habilitacion_barrio WHERE perfil_id = :perfilId", nativeQuery = true)
+    List<Long> barriosHabilitadosDePerfil(@Param("perfilId") Long perfilId);
 }

@@ -3,11 +3,13 @@ package ar.edu.grupo4.accesos.barrio;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 
 public interface BarrioRepository extends JpaRepository<Barrio, Long> {
@@ -37,4 +39,11 @@ public interface BarrioRepository extends JpaRepository<Barrio, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Barrio b where b.id = :id")
     Optional<Barrio> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * US-30: barrios activos dentro de los ids indicados, paginados y con localidad y provincia cargadas
+     * en la misma consulta. El orden lo fija el Service.
+     */
+    @EntityGraph(attributePaths = {"localidad", "localidad.provincia"})
+    Page<Barrio> findByIdInAndEstado(Collection<Long> ids, EstadoBarrio estado, Pageable pageable);
 }

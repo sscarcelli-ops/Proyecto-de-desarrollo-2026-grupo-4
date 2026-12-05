@@ -698,6 +698,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/propio/barrios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listarBarriosHabilitados_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ping": {
         parameters: {
             query?: never;
@@ -1229,6 +1245,25 @@ export interface components {
             /** Format: int64 */
             id: number;
             nombre: string;
+        };
+        BarrioHabilitadoResponse: {
+            /** Format: int64 */
+            id: number;
+            nombre: string;
+            provincia: string | null;
+            localidad: string | null;
+            direccion: string;
+        };
+        PageResponseBarrioHabilitadoResponse: {
+            content: components["schemas"]["BarrioHabilitadoResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         PingResponse: {
             status: string;
@@ -2725,6 +2760,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BarrioFiltroResponse"][];
+                };
+            };
+        };
+    };
+    listarBarriosHabilitados_1: {
+        parameters: {
+            query: {
+                pageable: components["schemas"]["Pageable"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseBarrioHabilitadoResponse"];
                 };
             };
         };
