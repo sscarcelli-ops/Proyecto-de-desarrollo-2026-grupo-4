@@ -1,6 +1,12 @@
-import { Alert, Flex, Pagination, Typography } from 'antd';
+import { Button, Flex, Pagination, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
+import { HistoryOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router';
 import { palette } from '../../../app/theme';
+import { PATHS } from '../../../routes/paths';
+import { useCurrentUser } from '../../auth/api/useCurrentUser';
+import { useMiPerfilMonotributista } from '../../monotributista/api/perfil';
+import { RecuadroEstadoDocumental } from '../../monotributista/components/RecuadroEstadoDocumental';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
@@ -18,6 +24,11 @@ const TAMANO_PAGINA = 10;
 export function BarriosHabilitadosPage() {
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
+  const navigate = useNavigate();
+  // El historial del Monotributista solo filtra por fecha (US-46): para él no hay atajo por barrio
+  const esEmpresa = Boolean(useCurrentUser()?.roles.includes('EMPRESA'));
+  // CA-4: el Monotributista ve su estado documental junto a sus barrios (el mismo dato de Datos personales)
+  const { data: perfilMono } = useMiPerfilMonotributista(!esEmpresa);
 
   const { data, isLoading, isError, error } = useMisBarriosHabilitados(pagina, TAMANO_PAGINA);
   usePaginaValida(url, pagina, data?.totalPages);
@@ -27,11 +38,13 @@ export function BarriosHabilitadosPage() {
       title: 'Barrio',
       dataIndex: 'nombre',
       key: 'nombre',
+      width: esEmpresa ? 150 : 210,
       ellipsis: true,
     },
     {
       title: 'Localidad',
       key: 'ubicacion',
+      width: esEmpresa ? 180 : 220,
       ellipsis: true,
       render: (_, barrio) =>
         textoUbicacion(barrio.provincia, barrio.localidad) ?? (
@@ -42,23 +55,42 @@ export function BarriosHabilitadosPage() {
       title: 'Dirección',
       dataIndex: 'direccion',
       key: 'direccion',
+      width: esEmpresa ? 190 : 220,
       ellipsis: true,
     },
+    // Atajo al historial de la Empresa (US-31) ya filtrado por este barrio
+    ...(esEmpresa
+      ? ([
+          {
+            title: 'Accesos',
+            key: 'accesos',
+            width: 130,
+            align: 'center',
+            render: (_: unknown, barrio: BarrioHabilitado) => (
+              <Button
+                size="small"
+                icon={<HistoryOutlined />}
+                onClick={() => navigate(`${PATHS.historialPropio}?barrioId=${barrio.id}`)}
+              >
+                Ver accesos
+              </Button>
+            ),
+          },
+        ] as TableColumnsType<BarrioHabilitado>)
+      : []),
   ];
 
   return (
     <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
-      <EncabezadoPagina titulo="Barrios en los que estoy habilitado" />
-
-      {isError && (
-        <Alert
-          type="error"
-          showIcon
-          title="No se pudieron cargar los barrios habilitados"
-          description={getErrorMessage(error)}
-          style={{ marginBottom: 16, borderRadius: 8 }}
-        />
-      )}
+      <EncabezadoPagina
+        titulo="Barrios habilitados"
+        descripcion={
+          esEmpresa
+            ? 'Barrios privados en los que tu empresa está habilitada para ingresar con sus trabajadores.'
+            : 'Barrios privados en los que estás habilitado para ingresar.'
+        }
+        accion={perfilMono && <RecuadroEstadoDocumental estado={perfilMono.estadoDocumental} />}
+      />
 
       <div
         style={{
@@ -73,6 +105,7 @@ export function BarriosHabilitadosPage() {
           className="tabla-redondeada"
           rowKey="id"
           tableLayout="fixed"
+          // Todas las columnas con ancho y la suma como scroll.x: entra sin barra lateral desde los 768 px
           scroll={{ x: 650 }}
           columns={columnas}
           dataSource={data?.content ?? []}
@@ -82,11 +115,7 @@ export function BarriosHabilitadosPage() {
             emptyText: (
               <EstadoVacio
                 error={isError}
-                mensaje={
-                  isError
-                    ? 'No se pudieron cargar los barrios habilitados'
-                    : 'Todavía no tenés barrios privados habilitados'
-                }
+                mensaje={isError ? getErrorMessage(error) : 'Todavía no tenés barrios privados habilitados. El Operador de cada barrio es quien te habilita.'}
               />
             ),
           }}

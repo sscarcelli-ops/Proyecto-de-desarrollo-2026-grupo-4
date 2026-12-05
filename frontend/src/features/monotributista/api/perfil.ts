@@ -116,10 +116,11 @@ export async function descargarDocumento(tipo: TipoDocumento, nombreArchivo?: st
 /**
  * Hook para obtener los datos del perfil propio del Monotributista.
  */
-export function useMiPerfilMonotributista() {
+export function useMiPerfilMonotributista(habilitado = true) {
   return useQuery({
     queryKey: MONOTRIBUTISTA_PERFIL_KEY,
     queryFn: obtenerMiPerfil,
+    enabled: habilitado,
   });
 }
 
