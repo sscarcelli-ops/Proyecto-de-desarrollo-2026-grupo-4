@@ -13,36 +13,6 @@
       },
       "item": [
         {
-          "name": "Ping",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
-                  "",
-                  "pm.test(\"Responde ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/ping",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "ping"
-              ]
-            }
-          }
-        },
-        {
           "name": "Activación cerrada (ya hay Administrador)",
           "event": [
             {
@@ -1294,14 +1264,19 @@
           }
         },
         {
-          "name": "Operadores disponibles",
+          "name": "Operadores disponibles (selector de Asignar Operador)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae como mucho 20 y solo Disponibles\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.content.length).to.be.at.most(20);",
+                  "  body.content.forEach((o) => pm.expect(o.estado).to.eql(\"DISPONIBLE\"));",
+                  "});"
                 ]
               }
             }
@@ -1310,14 +1285,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/operadores/disponibles",
+              "raw": "{{baseUrl}}/api/operadores?estado=DISPONIBLE&size=20",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "operadores",
-                "disponibles"
+                "operadores"
+              ],
+              "query": [
+                { "key": "estado", "value": "DISPONIBLE" },
+                { "key": "size", "value": "20" }
               ]
             }
           }

@@ -6,6 +6,8 @@ import ar.edu.grupo4.accesos.movimiento.dto.BarrioFiltroResponse;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioFiltros;
 import ar.edu.grupo4.accesos.movimiento.dto.MovimientoPropioResponse;
 import ar.edu.grupo4.accesos.usuario.UsuarioActual;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -31,12 +33,14 @@ import java.util.Set;
 @RequestMapping("/api/propio/movimientos")
 @PreAuthorize("hasAnyRole('EMPRESA', 'MONOTRIBUTISTA')")
 @RequiredArgsConstructor
+@Tag(name = "Historial propio", description = "US-31 y US-46: historial de accesos de los trabajadores propios (Empresa o Monotributista)")
 public class MovimientoPropioController {
 
     private final MovimientoService movimientoService;
     private final UsuarioActual usuarioActual;
 
     @GetMapping
+    @Operation(summary = "Consultar el historial de accesos propio, paginado y con filtros")
     public PageResponse<MovimientoPropioResponse> consultarHistorialPropio(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
@@ -54,6 +58,7 @@ public class MovimientoPropioController {
 
     /** US-31: barrios donde el perfil está habilitado, para el filtro de barrio. */
     @GetMapping("/barrios")
+    @Operation(summary = "Listar los barrios habilitados, para el filtro del historial")
     public List<BarrioFiltroResponse> listarBarriosHabilitados() {
         return movimientoService.listarBarriosHabilitados(usuarioActual.perfilIdAprobado());
     }

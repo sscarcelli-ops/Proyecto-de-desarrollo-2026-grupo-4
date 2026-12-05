@@ -6,6 +6,8 @@ import ar.edu.grupo4.accesos.garita.dto.IngresoRequest;
 import ar.edu.grupo4.accesos.garita.dto.MovimientoResponse;
 import ar.edu.grupo4.accesos.garita.dto.VerificacionRequest;
 import ar.edu.grupo4.accesos.garita.dto.VerificacionResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -37,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/garita")
 @PreAuthorize("hasRole('GUARDIA')")
 @RequiredArgsConstructor
+@Tag(name = "Garita", description = "Búsqueda por DNI, verificación de acceso, ingreso y egreso (Guardia)")
 public class GaritaController {
 
     private final GaritaService garitaService;
@@ -50,6 +53,7 @@ public class GaritaController {
      * Retorna los vínculos laborales del trabajador e indica si hay un ingreso activo en el barrio.
      */
     @GetMapping("/buscar")
+    @Operation(summary = "Buscar un trabajador por DNI")
     public BusquedaDniResponse buscar(
             // Mismo límite que el filtro por DNI de los historiales: la pantalla ya lo corta, pero la API también
             @RequestParam
@@ -70,6 +74,7 @@ public class GaritaController {
      * Invoca la función PostgreSQL verificar_acceso y retorna habilitado + motivo.
      */
     @PostMapping("/verificar")
+    @Operation(summary = "Verificar si un trabajador puede ingresar")
     public VerificacionResponse verificar(
             @Valid @RequestBody VerificacionRequest request) {
 
@@ -85,6 +90,7 @@ public class GaritaController {
      * Re-verifica y registra el ingreso. Devuelve 422 si la habilitación falló.
      */
     @PostMapping("/ingreso")
+    @Operation(summary = "Registrar el ingreso de un trabajador")
     public MovimientoResponse ingreso(
             @Valid @RequestBody IngresoRequest request) {
 
@@ -100,6 +106,7 @@ public class GaritaController {
      * Busca el ingreso activo del trabajador en el barrio y registra el egreso.
      */
     @PostMapping("/egreso")
+    @Operation(summary = "Registrar el egreso de un trabajador")
     public MovimientoResponse egreso(
             @Valid @RequestBody EgresoRequest request) {
 
