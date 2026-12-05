@@ -141,6 +141,17 @@ class OperadorServiceTest {
     }
 
     @Test
+    void listarBuscaSinMayusculasNiTildes() {
+        Pageable pageable = PageRequest.of(0, 20);
+        when(operadorRepository.listarConFiltros(any(), any(), any())).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        service.listar(EstadoOperador.DISPONIBLE, "Inés Núñez", pageable);
+
+        // La consulta compara contra nombre y apellido también en minúsculas y sin tildes (SIN_TILDES)
+        verify(operadorRepository).listarConFiltros("DISPONIBLE", "ines nunez", pageable);
+    }
+
+    @Test
     void listarConTextoEnBlancoNoFiltraPorTexto() {
         Pageable pageable = PageRequest.of(0, 10);
         when(operadorRepository.listarConFiltros(any(), any(), any())).thenReturn(new PageImpl<>(List.of(), pageable, 0));
