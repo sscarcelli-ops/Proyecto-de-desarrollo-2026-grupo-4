@@ -88,26 +88,41 @@ export function BarriosPage() {
     });
   };
 
-  // Los textos largos se cortan con "…" y se ven completos al pasar el mouse
+  // Barrio, Localidad y Dirección bajan de renglón si no entran: son lo que identifica al barrio y con "…" en un solo
+  // renglón no se distinguían ("Barrio Las …"). Solo un texto DEMASIADO largo, que pasa de 2 renglones, se corta con
+  // "…" y se ve completo al pasar el mouse. La fila ya es alta por el desplegable: 2 renglones casi no la agrandan.
+  // Los anchos suman ANCHO_MINIMO_TABLA (regla en TablaResponsiva)
   const columns: TableColumnsType<Barrio> = [
-    { title: 'Barrio', dataIndex: 'nombre', key: 'nombre', ellipsis: true },
+    {
+      title: 'Barrio',
+      dataIndex: 'nombre',
+      key: 'nombre',
+      width: 170,
+      render: (nombre: string) => <DosRenglones texto={nombre} />,
+    },
     {
       // T-11: título del wireframe ("Localidad") y la ubicación completa, "Provincia, Localidad". Un barrio anterior que no coincidió con el catálogo se completa en Editar.
       title: 'Localidad',
       key: 'ubicacion',
-      // "Provincia, Localidad" es más largo que el nombre y la dirección: con ancho propio no se corta en pantallas comunes
-      width: 230,
-      ellipsis: true,
-      render: (_, barrio) =>
-        textoUbicacion(barrio.provincia, barrio.localidad) ?? <Text type="secondary">Sin cargar</Text>,
+      width: 170,
+      render: (_, barrio) => {
+        const ubicacion = textoUbicacion(barrio.provincia, barrio.localidad);
+        return ubicacion ? <DosRenglones texto={ubicacion} /> : <Text type="secondary">Sin cargar</Text>;
+      },
     },
-    { title: 'Dirección', dataIndex: 'direccion', key: 'direccion', ellipsis: true },
+    {
+      title: 'Dirección',
+      dataIndex: 'direccion',
+      key: 'direccion',
+      width: 170,
+      render: (direccion: string) => <DosRenglones texto={direccion} />,
+    },
     {
       // Con Operador: su nombre. Sin Operador: el desplegable para asignarlo (US-45)
       title: 'Op. Asignado',
       key: 'operador',
       // El desplegable mide 190 + el margen de la celda (20 de cada lado, theme.ts)
-      width: 240,
+      width: 230,
       // Sin ellipsis en la columna: cortaría también el desplegable y le agregaría "…". Solo se corta el nombre.
       render: (_, barrio) => {
         if (barrio.operadorId === null) {
@@ -128,7 +143,7 @@ export function BarriosPage() {
       // con el desplegable "Asignar un Operador" (no se repite "– sin Operador" acá)
       title: 'Estado',
       key: 'estado',
-      width: 130,
+      width: 120,
       // Centrado, igual que Acción: los controles de largo fijo se leen mejor al medio de su columna
       align: 'center',
       render: (_, barrio) => {
@@ -154,7 +169,7 @@ export function BarriosPage() {
       // US-11: editar los datos del barrio. Una sola acción por barrio: el lápiz directo, sin menú "⋯"
       title: 'Acción',
       key: 'accion',
-      width: 100,
+      width: 90,
       align: 'center',
       render: (_, barrio) => (
         <Tooltip title="Editar barrio">
@@ -222,5 +237,14 @@ export function BarriosPage() {
         />
       </Flex>
     </Flex>
+  );
+}
+
+// Hasta 2 renglones; si el texto sigue, "…" y el texto completo al pasar el mouse
+function DosRenglones({ texto }: { texto: string }) {
+  return (
+    <Typography.Paragraph ellipsis={{ rows: 2, tooltip: texto }} style={{ margin: 0 }}>
+      {texto}
+    </Typography.Paragraph>
   );
 }

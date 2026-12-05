@@ -22,6 +22,12 @@ const { Text } = Typography;
  * En la tarjeta, cada columna se dibuja con su propio `render` (el mismo de la tabla): un Tag, un Switch o un menú
  * se ven igual y hacen lo mismo. Las columnas se identifican por `key` o, si no tienen, por `dataIndex`.
  * La paginación de cada pantalla va aparte (todas usan pagination={false} y un <Pagination> debajo).
+ *
+ * Anchos de columna: la tabla siempre ocupa todo el ancho, así que el espacio que sobra va a alguna columna.
+ * - Una columna sin `width` se queda con TODO lo que sobra: sirve para textos largos (email, dirección), pero si es la
+ *   única, en una tabla de 4 columnas termina ocupando casi toda la pantalla.
+ * - Con `width` en todas, lo que sobra se reparte en proporción. Conviene que sumen unos 860-950 (y usar esa suma
+ *   como scroll.x): entra al lado del menú en una pantalla de 1280 y en pantallas más anchas sobra poco.
  */
 interface TablaResponsivaProps<T extends AnyObject> extends TableProps<T> {
   /** Columna que encabeza la tarjeta (ej. el nombre). */

@@ -18,6 +18,7 @@ import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
+import { usePantalla } from '../../../shared/hooks/usePantalla';
 
 const { RangePicker } = DatePicker;
 
@@ -40,6 +41,9 @@ export function HistorialPropioPage() {
   const esMonotributista = Boolean(user?.roles.includes('MONOTRIBUTISTA'));
 
   const url = useParametrosUrl();
+
+  // En el celular cada filtro ocupa su renglón entero y los botones van abajo, a todo el ancho
+  const { esCelular } = usePantalla();
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
 
@@ -169,20 +173,20 @@ export function HistorialPropioPage() {
             style={{ width: '100%', borderRadius: 8, backgroundColor: palette.surface, borderColor: palette.borderSoft }}
           >
             <Flex wrap="wrap" gap={16} align="flex-end">
-              <Flex vertical gap={4}>
+              <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                 <Typography.Text style={estiloEtiqueta}>Rango de fechas</Typography.Text>
                 <RangePicker
                   value={rangoFechas}
                   onChange={(fechas) => setRangoFechas(fechas as [Dayjs | null, Dayjs | null])}
                   format="DD/MM/YYYY"
                   placeholder={['Desde', 'Hasta']}
-                  style={{ width: 260 }}
+                  style={{ width: esCelular ? '100%' : 260 }}
                 />
               </Flex>
 
               {!esMonotributista && (
                 <>
-                  <Flex vertical gap={4}>
+                  <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                     <Typography.Text style={estiloEtiqueta}>DNI</Typography.Text>
                     <Input
                       placeholder="Buscar por DNI..."
@@ -190,17 +194,17 @@ export function HistorialPropioPage() {
                       onChange={(e) => setDniInput(e.target.value.replace(/\D/g, ''))}
                       onPressEnter={onFiltrar}
                       maxLength={10}
-                      style={{ width: 160 }}
+                      style={{ width: esCelular ? '100%' : 160 }}
                     />
                   </Flex>
 
-                  <Flex vertical gap={4}>
+                  <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                     <Typography.Text style={estiloEtiqueta}>Barrio privado</Typography.Text>
                     {/* "Todos" es una opción más, como en los otros filtros (no un valor vacío) */}
                     <Select<number | 'TODOS'>
                       value={barrioIdInput ?? 'TODOS'}
                       onChange={(val) => setBarrioIdInput(val === 'TODOS' ? undefined : val)}
-                      style={{ minWidth: 220 }}
+                      style={{ minWidth: 220, width: esCelular ? '100%' : undefined }}
                       options={[
                         { value: 'TODOS', label: 'Todos' },
                         ...(barrios?.map((b) => ({ value: b.id, label: b.nombre })) ?? []),
@@ -210,13 +214,18 @@ export function HistorialPropioPage() {
                 </>
               )}
 
-              <Flex gap={8} style={{ marginLeft: 'auto' }}>
+              <Flex gap={8} style={esCelular ? { width: '100%' } : { marginLeft: 'auto' }}>
                 {hayFiltrosActivos && (
-                  <Button icon={<ClearOutlined />} onClick={onLimpiar}>
+                  <Button icon={<ClearOutlined />} onClick={onLimpiar} style={esCelular ? { flex: 1 } : undefined}>
                     Limpiar
                   </Button>
                 )}
-                <Button type="primary" icon={<SearchOutlined />} onClick={onFiltrar}>
+                <Button
+                  type="primary"
+                  icon={<SearchOutlined />}
+                  onClick={onFiltrar}
+                  style={esCelular ? { flex: 1 } : undefined}
+                >
                   Filtrar
                 </Button>
               </Flex>

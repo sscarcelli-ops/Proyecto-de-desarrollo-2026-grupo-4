@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { App, Button, Divider, Flex, Pagination, Radio, Select, Typography } from 'antd';
+import { App, Button, Flex, Pagination, Radio, Select, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { EstadoTag } from '../../../shared/components/EstadoTag';
 import { getErrorMessage } from '../../../shared/lib/apiError';
-import { useMiBarrio } from '../../barrios/api/barrios';
+import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
 import {
   useCambiarHabilitacion,
   usePerfilesDelBarrio,
@@ -42,7 +42,6 @@ export function EmpresasBarrioPage() {
   const condicion = CONDICIONES.includes(condicionUrl as CondicionBarrio)
     ? (condicionUrl as CondicionBarrio)
     : undefined;
-  const { data: barrio } = useMiBarrio();
   const { data, isLoading, error } = usePerfilesDelBarrio(pagina, tamano, { tipo, condicion });
 
   // Si la página actual quedó vacía porque se fueron perfiles (por ejemplo, uno suspendido por el Administrador),
@@ -67,14 +66,15 @@ export function EmpresasBarrioPage() {
   };
 
   const columnas: TableColumnsType<PerfilBarrio> = [
-    { title: 'Tipo de Entidad', dataIndex: 'tipo', width: 170, render: (tipo: PerfilBarrio['tipo']) => TIPO_LABEL[tipo] },
-    // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
-    { title: 'Nombre', dataIndex: 'nombre', width: 340, ellipsis: true },
-    { title: 'CUIT/CUIL', dataIndex: 'cuitCuil', width: 160, align: 'center' },
+    { title: 'Tipo de Entidad', dataIndex: 'tipo', width: 150, render: (tipo: PerfilBarrio['tipo']) => TIPO_LABEL[tipo] },
+    // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta.
+    // Los anchos suman 880: entran sin barra horizontal al lado del menú en una pantalla de 1280
+    { title: 'Nombre', dataIndex: 'nombre', width: 260, ellipsis: true },
+    { title: 'CUIT/CUIL', dataIndex: 'cuitCuil', width: 150, align: 'center' },
     {
       title: 'Estado en el Barrio',
       dataIndex: 'habilitado',
-      width: 190,
+      width: 170,
       align: 'center',
       render: (habilitado: boolean) => <EstadoTag estado={habilitado ? 'HABILITADO' : 'DESHABILITADO'} />,
     },
@@ -82,7 +82,7 @@ export function EmpresasBarrioPage() {
       // Sin baja ni suspensión: son exclusivas del Administrador (RF-16, US-33 CA-3)
       title: 'Acciones',
       key: 'acciones',
-      width: 160,
+      width: 150,
       align: 'center',
       render: (_, perfil) => (
         <Button
@@ -104,10 +104,7 @@ export function EmpresasBarrioPage() {
 
   return (
     <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}>
-      <Typography.Title level={4} style={{ margin: 0 }}>
-        {barrio?.nombre ?? ' '}
-      </Typography.Title>
-      <Divider style={{ marginTop: 12, marginBottom: 20 }} />
+      <NombreBarrioOperador />
 
       <EncabezadoPagina
         titulo="Empresas y Monotributistas"
@@ -155,7 +152,7 @@ export function EmpresasBarrioPage() {
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
-          scroll={{ x: 800 }}
+          scroll={{ x: 880 }}
           locale={{
             // US-33 CA-4
             emptyText: (
