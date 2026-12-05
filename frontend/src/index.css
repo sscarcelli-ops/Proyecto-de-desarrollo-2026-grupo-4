@@ -81,3 +81,9 @@ body {
   min-height: 40px !important;
   min-width: 40px !important;
 }
+
+/* US-22: filas de estado del informe en el Inicio del Administrador (cada una lleva a su listado filtrado) */
+.inicio-fila-estado:hover,
+.inicio-fila-estado:focus-visible {
+  background: #f1f4f9;
+}
