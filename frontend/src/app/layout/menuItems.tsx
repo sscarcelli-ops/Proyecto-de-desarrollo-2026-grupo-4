@@ -4,6 +4,7 @@ import {
   IconBuildingCommunity,
   IconHistory,
   IconHome,
+  IconMapPinCheck,
   IconShieldCheck,
   IconUser,
   IconUserShield,
@@ -45,6 +46,8 @@ export const MENU_ITEMS: AppMenuItem[] = [
   { path: PATHS.datosPersonales, label: 'Datos personales', icon: <IconUser {...ICONO_TABLER} />, roles: ['MONOTRIBUTISTA'] },
   // US-31 (Empresa) y US-46 (Monotributista): Historial de accesos propio
   { path: PATHS.historialPropio, label: 'Historial de accesos', icon: <IconHistory {...ICONO_TABLER} />, roles: ['EMPRESA', 'MONOTRIBUTISTA'] },
+  // US-30 (Empresa y Monotributista): barrios privados en los que está habilitado (ubicación con tilde)
+  { path: PATHS.barriosHabilitados, label: 'Barrios habilitados', icon: <IconMapPinCheck {...ICONO_TABLER} />, roles: ['EMPRESA', 'MONOTRIBUTISTA'] },
 ];
 
 /** Opciones visibles para los roles del usuario (RF-22). */

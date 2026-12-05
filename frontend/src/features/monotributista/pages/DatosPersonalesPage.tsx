@@ -36,12 +36,11 @@ import {
   type TipoDocumento,
 } from '../api/perfil';
 import { palette } from '../../../app/theme';
-import { EstadoTag, type Estado } from '../../../shared/components/EstadoTag';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { ModalCargarDocumento } from '../../trabajadores/components/ModalCargarDocumento';
 import { TarjetaDocumento } from '../components/TarjetaDocumento';
+import { RecuadroEstadoDocumental } from '../components/RecuadroEstadoDocumental';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
-import { usePantalla } from '../../../shared/hooks/usePantalla';
 import type { ApiSchema } from '../../../shared/api/types';
 import { reglaNombre } from '../../../shared/lib/nombre';
 
@@ -62,7 +61,6 @@ export function DatosPersonalesPage() {
   const [form] = Form.useForm();
 
   const { data: perfil, dataUpdatedAt, isLoading, isError, error } = useMiPerfilMonotributista();
-  const { esCelular } = usePantalla();
   const modificarPerfil = useModificarPerfilMonotributista();
 
   // Foto guardada como blob autenticado con JWT
@@ -352,27 +350,7 @@ export function DatosPersonalesPage() {
       <EncabezadoPagina
         titulo="Datos personales"
         descripcion="Completá y mantené actualizada tu información personal y documentación legal para ingresar a los barrios."
-        accion={
-          <Flex
-            align="center"
-            justify={esCelular ? 'space-between' : 'flex-end'}
-            gap={10}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: palette.surface,
-              borderRadius: 8,
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
-              border: `1px solid ${palette.borderSoft}`,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
-              Estado documental:
-            </Typography.Text>
-            <EstadoTag estado={perfil.estadoDocumental as Estado} />
-          </Flex>
-        }
+        accion={<RecuadroEstadoDocumental estado={perfil.estadoDocumental} />}
       />
 
       {/* Alerta de errores de validación o servidor */}

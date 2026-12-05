@@ -72,6 +72,14 @@ public class HabilitacionBarrioService {
         return PerfilBarrioResponse.from(perfil, false);
     }
 
+    /**
+     * US-30: ids de los barrios en los que el perfil está habilitado.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> barriosHabilitadosIds(Long perfilId) {
+        return perfilRepository.barriosHabilitadosDePerfil(perfilId);
+    }
+
     /** Un perfil que no está Aprobado no figura en el listado del Operador: responde como inexistente. */
     private Perfil buscarAprobado(Long perfilId) {
         return perfilRepository.findById(perfilId)

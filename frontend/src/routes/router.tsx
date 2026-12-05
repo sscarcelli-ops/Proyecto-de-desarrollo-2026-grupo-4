@@ -38,6 +38,7 @@ import { GuardiaNuevoPage } from '../features/guardias/pages/GuardiaNuevoPage';
 import { GuardiaEditarPage } from '../features/guardias/pages/GuardiaEditarPage';
 import { DatosPersonalesPage } from '../features/monotributista/pages/DatosPersonalesPage';
 import { HistorialPropioPage } from '../features/reportes/pages/HistorialPropioPage';
+import { BarriosHabilitadosPage } from '../features/reportes/pages/BarriosHabilitadosPage';
 
 export const router = createBrowserRouter([
   // Pantallas sin sesión: login (US-04), activación del Administrador (US-01), registro (US-02)
@@ -128,10 +129,13 @@ export const router = createBrowserRouter([
                   { path: PATHS.operadorEditar, element: <OperadorEditarPage /> },
                 ],
               },
-              // US-31 (Empresa) y US-46 (Monotributista): historial de accesos propio, la misma pantalla para los dos
+              // US-30, US-31 (Empresa) y US-46 (Monotributista): reportes propios, misma pantalla para los dos
               {
                 element: <RequireRole roles={['EMPRESA', 'MONOTRIBUTISTA']} />,
-                children: [{ path: PATHS.historialPropio, element: <HistorialPropioPage /> }],
+                children: [
+                  { path: PATHS.historialPropio, element: <HistorialPropioPage /> },
+                  { path: PATHS.barriosHabilitados, element: <BarriosHabilitadosPage /> },
+                ],
               },
               // Trabajadores: exclusivo para rol EMPRESA (US-25, US-26)
               {
