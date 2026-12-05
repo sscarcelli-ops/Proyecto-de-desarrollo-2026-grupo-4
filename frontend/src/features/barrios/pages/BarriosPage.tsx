@@ -196,7 +196,7 @@ export function BarriosPage() {
         }
         filtros={
           <Flex align="center" gap={8}>
-            <Text>Estado:</Text>
+            <Text style={{ whiteSpace: 'nowrap' }}>Estado:</Text>
             {/* Cambiar el filtro vuelve a la página 1 */}
             <Select<FiltroBarrios>
               value={filtro}

@@ -74,6 +74,16 @@ body {
   width: 100%;
 }
 
+/* T-07: en el celular el buscador y los selectores de filtro (EncabezadoPagina) ocupan todo el ancho, como el botón.
+   !important: cada pantalla les da un ancho propio para la computadora (style en línea) */
+.encabezado-filtros-celular > *,
+.encabezado-filtros-celular .ant-input-affix-wrapper,
+.encabezado-filtros-celular .ant-select {
+  width: 100% !important;
+  max-width: none !important;
+  flex: 1 1 100% !important;
+}
+
 /* T-07: en las tarjetas de TablaResponsiva (celular) los botones miden al menos 40 px de alto y de ancho:
    los de la tabla son chicos (size="small", 24 px), pensados para el mouse, y con el dedo cuesta acertarles */
 .tarjeta-responsiva .ant-btn {

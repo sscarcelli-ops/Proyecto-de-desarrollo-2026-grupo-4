@@ -18,6 +18,7 @@ import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
+import { useAncho } from '../../../shared/hooks/useAncho';
 import { usePantalla } from '../../../shared/hooks/usePantalla';
 
 const { RangePicker } = DatePicker;
@@ -44,6 +45,11 @@ export function HistorialPropioPage() {
 
   // En el celular cada filtro ocupa su renglón entero y los botones van abajo, a todo el ancho
   const { esCelular } = usePantalla();
+  // Lo que ocupan los filtros en una sola fila: fechas 260 + DNI 160 + barrio 220 (el Monotributista solo tiene fechas),
+  // los botones (~196 con Limpiar) y 16 entre cada uno. Si no entra, los botones bajan a su fila y se estiran, como en el celular.
+  const [refFiltros, anchoFiltros] = useAncho<HTMLDivElement>();
+  const anchoEnUnaFila = esMonotributista ? 260 + 196 + 16 : 260 + 160 + 220 + 196 + 16 * 3;
+  const botonesAbajo = esCelular || (anchoFiltros !== null && anchoFiltros < anchoEnUnaFila);
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
 
@@ -172,7 +178,7 @@ export function HistorialPropioPage() {
             size="small"
             style={{ width: '100%', borderRadius: 8, backgroundColor: palette.surface, borderColor: palette.borderSoft }}
           >
-            <Flex wrap="wrap" gap={16} align="flex-end">
+            <Flex ref={refFiltros} wrap="wrap" gap={16} align="flex-end">
               <Flex vertical gap={4} style={{ width: esCelular ? '100%' : undefined }}>
                 <Typography.Text style={estiloEtiqueta}>Rango de fechas</Typography.Text>
                 <RangePicker
@@ -214,9 +220,9 @@ export function HistorialPropioPage() {
                 </>
               )}
 
-              <Flex gap={8} style={esCelular ? { width: '100%' } : { marginLeft: 'auto' }}>
+              <Flex gap={8} style={botonesAbajo ? { width: '100%' } : { marginLeft: 'auto' }}>
                 {hayFiltrosActivos && (
-                  <Button icon={<ClearOutlined />} onClick={onLimpiar} style={esCelular ? { flex: 1 } : undefined}>
+                  <Button icon={<ClearOutlined />} onClick={onLimpiar} style={botonesAbajo ? { flex: 1 } : undefined}>
                     Limpiar
                   </Button>
                 )}
@@ -224,7 +230,7 @@ export function HistorialPropioPage() {
                   type="primary"
                   icon={<SearchOutlined />}
                   onClick={onFiltrar}
-                  style={esCelular ? { flex: 1 } : undefined}
+                  style={botonesAbajo ? { flex: 1 } : undefined}
                 >
                   Filtrar
                 </Button>
@@ -244,7 +250,7 @@ export function HistorialPropioPage() {
           columns={columnas}
           dataSource={data?.content ?? []}
           loading={isLoading}
-          scroll={{ x: esMonotributista ? 600 : 800 }}
+          scroll={{ x: esMonotributista ? 600 : 860 }}
           locale={{
             emptyText: (
               <EstadoVacio error={Boolean(error)} mensaje={<>
