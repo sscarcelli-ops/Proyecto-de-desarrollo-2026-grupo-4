@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, DatePicker, Flex, Input, Modal, Pagination, Select, Typography } from 'antd';
+import { Button, Card, DatePicker, Flex, Input, Modal, Pagination, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { PlusOutlined, SearchOutlined, ClearOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -7,7 +7,8 @@ import type { Dayjs } from 'dayjs';
 import { ANCHO_COLUMNA_ESTADO, EstadoTag } from '../../../shared/components/EstadoTag';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
-import { useEntidadesFiltro, useHistorialAccesos, type FiltrosHistorial, type MovimientoHistorial } from '../api/movimientos';
+import { useHistorialAccesos, type FiltrosHistorial, type MovimientoHistorial } from '../api/movimientos';
+import { SelectorEntidad } from '../components/SelectorEntidad';
 import { palette } from '../../../app/theme';
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
@@ -64,7 +65,6 @@ export function HistorialAccesosPage() {
   // Modal para ver motivo de egreso automático (+)
   const [motivoModal, setMotivoModal] = useState<string | null>(null);
 
-  const { data: entidades } = useEntidadesFiltro();
   const { data, isLoading, error } = useHistorialAccesos(pagina, tamano, filtrosAplicados);
 
   usePaginaValida(url, pagina, data?.totalPages);
@@ -193,19 +193,7 @@ export function HistorialAccesosPage() {
                 <Typography.Text style={{ fontSize: 13, color: palette.textSecondary, fontWeight: 500 }}>
                   Empresa / Monotributista
                 </Typography.Text>
-                {/* "Todos" es una opción más, como en los otros filtros (no un valor vacío) */}
-                <Select<number | 'TODOS'>
-                  value={perfilIdInput ?? 'TODOS'}
-                  onChange={(val) => setPerfilIdInput(val === 'TODOS' ? undefined : val)}
-                  style={{ minWidth: 220, width: esCelular ? '100%' : undefined }}
-                  options={[
-                    { value: 'TODOS', label: 'Todos' },
-                    ...(entidades?.map((e) => ({
-                      value: e.id,
-                      label: `${e.nombre} (${e.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista'})`,
-                    })) ?? []),
-                  ]}
-                />
+                <SelectorEntidad value={perfilIdInput} onChange={setPerfilIdInput} ancho={esCelular ? '100%' : 220} />
               </Flex>
 
               <Flex gap={8} style={botonesAbajo ? { width: '100%' } : { marginLeft: 'auto' }}>

@@ -64,11 +64,11 @@ public interface PerfilRepository extends JpaRepository<Perfil, Long> {
           AND (
             :q IS NULL OR :q = '' OR
             LOWER(p.cuitCuil) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(p.razonSocial) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(p.nombre) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(p.apellido) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(CONCAT(COALESCE(p.nombre, ''), ' ', COALESCE(p.apellido, ''))) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(CONCAT(COALESCE(p.apellido, ''), ' ', COALESCE(p.nombre, ''))) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\'
+            CAST(FUNCTION('translate', LOWER(p.razonSocial), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(p.nombre), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(p.apellido), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(CONCAT(COALESCE(p.nombre, ''), ' ', COALESCE(p.apellido, ''))), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(CONCAT(COALESCE(p.apellido, ''), ' ', COALESCE(p.nombre, ''))), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\'
           )
         ORDER BY LOWER(COALESCE(p.razonSocial, p.nombre)) ASC, LOWER(COALESCE(p.apellido, '')) ASC, p.id ASC
     """)

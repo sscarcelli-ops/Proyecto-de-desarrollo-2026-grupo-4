@@ -58,14 +58,28 @@ class MovimientoServiceTest {
     @DisplayName("US-36: Delega el listado de entidades para el filtro en el repositorio")
     void listarEntidadesFiltro_delegaEnRepositorio() {
         Long barrioId = 1L;
+        Pageable pageable = PageRequest.of(0, 20);
         EntidadFiltroResponse entidad = new EntidadFiltroResponse(10L, "Limpiezas S.A.", "EMPRESA");
-        when(repository.listarEntidadesDelBarrio(barrioId)).thenReturn(List.of(entidad));
+        PageResponse<EntidadFiltroResponse> pagina = new PageResponse<>(List.of(entidad), 0, 20, 1, 1);
+        when(repository.listarEntidadesDelBarrio(barrioId, null, null, pageable)).thenReturn(pagina);
 
-        List<EntidadFiltroResponse> result = service.listarEntidadesFiltro(barrioId);
+        PageResponse<EntidadFiltroResponse> result = service.listarEntidadesFiltro(barrioId, null, null, pageable);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).nombre()).isEqualTo("Limpiezas S.A.");
-        verify(repository).listarEntidadesDelBarrio(barrioId);
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).nombre()).isEqualTo("Limpiezas S.A.");
+        verify(repository).listarEntidadesDelBarrio(barrioId, null, null, pageable);
+    }
+
+    @Test
+    @DisplayName("US-36: La búsqueda de entidades llega en minúsculas, sin tildes y con los comodines escapados")
+    void listarEntidadesFiltro_normalizaElTexto() {
+        Pageable pageable = PageRequest.of(0, 20);
+        PageResponse<EntidadFiltroResponse> vacia = new PageResponse<>(List.of(), 0, 20, 0, 0);
+        when(repository.listarEntidadesDelBarrio(1L, "alvarez 50\\%", null, pageable)).thenReturn(vacia);
+
+        service.listarEntidadesFiltro(1L, "  Álvarez 50%  ", null, pageable);
+
+        verify(repository).listarEntidadesDelBarrio(1L, "alvarez 50\\%", null, pageable);
     }
 
     @Test

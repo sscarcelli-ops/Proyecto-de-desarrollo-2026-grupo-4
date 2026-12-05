@@ -8,6 +8,7 @@ import { PATHS } from '../../../routes/paths';
 import { NotFoundPage } from '../../../routes/NotFoundPage';
 import { idDeRuta } from '../../../shared/lib/idDeRuta';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-16: modificar los datos de un Operador (Administrador): nombre, apellido y teléfono. El email se ve y no se edita.
 export function OperadorEditarPage() {
@@ -20,12 +21,13 @@ export function OperadorEditarPage() {
   const [form] = Form.useForm();
   const { data: operador, error, isLoading } = useOperador(id);
   const modificar = useModificarOperador(id ?? '');
+  const puedeEnviar = useEnvioUnico(modificar.isPending);
 
   const volver = () => navigate(rutaListado(PATHS.operadores));
 
   const onFinish = ({ nombre, apellido, telefono }: OperadorModificarRequest) => {
-    // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro
-    if (modificar.isPending) return;
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     // El email no viaja: no se puede cambiar
     modificar.mutate(
       { nombre, apellido, telefono },

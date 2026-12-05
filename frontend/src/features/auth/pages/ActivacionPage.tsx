@@ -6,6 +6,8 @@ import { NotFoundPage } from '../../../routes/NotFoundPage';
 import { getApiProblem, getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { CampoConfirmarPassword, CampoPasswordNueva } from '../../../shared/components/CamposPassword';
 import { PATHS } from '../../../routes/paths';
+import { recortarEmail } from '../../../shared/lib/email';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 type DatosDeCuenta = Omit<ActivacionRequest, 'token'>;
 
@@ -124,8 +126,11 @@ function PasoRegistrate({ codigo }: { codigo: string }) {
   const navigate = useNavigate();
   const [form] = Form.useForm<DatosDeCuenta>();
   const activar = useActivar();
+  const puedeEnviar = useEnvioUnico(activar.isPending);
 
-  const onFinish = ({ email, password }: DatosDeCuenta) =>
+  const onFinish = ({ email, password }: DatosDeCuenta) => {
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     activar.mutate(
       { token: codigo, email, password },
       {
@@ -144,6 +149,7 @@ function PasoRegistrate({ codigo }: { codigo: string }) {
         },
       },
     );
+  };
 
   return (
     <Flex vertical style={{ width: '100%', maxWidth: 360, margin: '0 auto' }}>
@@ -164,6 +170,7 @@ function PasoRegistrate({ codigo }: { codigo: string }) {
         <Form.Item
           label="Ingrese su Email"
           name="email"
+          normalize={recortarEmail}
           rules={[
             { required: true, message: 'El email es obligatorio' },
             { type: 'email', message: 'Formato de e-mail no válido' },

@@ -34,6 +34,7 @@ import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError
 import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
 import { palette } from '../../../app/theme';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 /**
  * US-25: Registrar trabajador.
@@ -154,6 +155,8 @@ export function TrabajadorNuevoPage() {
     setModalFecha(null);
   };
 
+  const puedeEnviar = useEnvioUnico(crear.isPending || guardandoArchivos);
+
   const onFinish = async (values: TrabajadorRequest) => {
     setErrorArchivos(null);
 
@@ -167,6 +170,9 @@ export function TrabajadorNuevoPage() {
       setErrorArchivos('La fecha de vencimiento es obligatoria para el Seguro de Vida adjunto');
       return;
     }
+
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
 
     let nuevoTrabajadorId: number | null = null;
 

@@ -4,6 +4,7 @@ import { CampoPasswordNueva } from '../../../shared/components/CamposPassword';
 import { reglaTelefono } from '../../../shared/lib/telefono';
 import { reglaNombre } from '../../../shared/lib/nombre';
 import type { OperadorRequest } from '../api/operadores';
+import { recortarEmail } from '../../../shared/lib/email';
 
 // Valores que se muestran al editar (US-16)
 interface OperadorFormValues {
@@ -70,6 +71,7 @@ export function OperadorForm({
         <Form.Item
           name="email"
           label="Email"
+          normalize={recortarEmail}
           rules={[
             { required: true, whitespace: true, message: 'El email es obligatorio' },
             { type: 'email', message: 'Formato de e-mail no válido' },

@@ -944,7 +944,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar las Empresas y Monotributistas para el filtro del historial */
+        /** Buscar las Empresas y Monotributistas para el filtro del historial (paginado) */
         get: operations["listarEntidadesFiltro"];
         put?: never;
         post?: never;
@@ -1475,6 +1475,17 @@ export interface components {
             id: number;
             nombre: string;
             tipo: string;
+        };
+        PageResponseEntidadFiltroResponse: {
+            content: components["schemas"]["EntidadFiltroResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         UsuarioActualResponse: {
             email: string;
@@ -3111,7 +3122,11 @@ export interface operations {
     };
     listarEntidadesFiltro: {
         parameters: {
-            query?: never;
+            query: {
+                q?: string;
+                id?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3124,7 +3139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["EntidadFiltroResponse"][];
+                    "*/*": components["schemas"]["PageResponseEntidadFiltroResponse"];
                 };
             };
         };

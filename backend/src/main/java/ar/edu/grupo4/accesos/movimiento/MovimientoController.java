@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -55,9 +54,15 @@ public class MovimientoController {
     }
 
     @GetMapping("/entidades")
-    @Operation(summary = "Listar las Empresas y Monotributistas para el filtro del historial")
-    public List<EntidadFiltroResponse> listarEntidadesFiltro() {
+    @Operation(summary = "Buscar las Empresas y Monotributistas para el filtro del historial (paginado)")
+    public PageResponse<EntidadFiltroResponse> listarEntidadesFiltro(
+            @RequestParam(required = false)
+            @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres")
+            String q,
+            @RequestParam(required = false) Long id,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
         Long barrioId = usuarioActual.barrioId();
-        return movimientoService.listarEntidadesFiltro(barrioId);
+        return movimientoService.listarEntidadesFiltro(barrioId, q, id, OrdenPermitido.validar(pageable, Set.of()));
     }
 }

@@ -28,7 +28,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.text.Normalizer;
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 @Service
@@ -185,7 +187,7 @@ public class PerfilService {
      */
     @Transactional(readOnly = true)
     public PageResponse<PerfilResponse> listar(EstadoPerfil estado, String q, Pageable pageable) {
-        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(q.trim()) : null;
+        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
         Page<Perfil> pagina = perfilRepository.listarConFiltros(estado, filtroTexto, pageable);
         return PageResponse.from(pagina.map(PerfilResponse::from));
     }
@@ -195,6 +197,11 @@ public class PerfilService {
             .replace("\\", "\\\\")
             .replace("%", "\\%")
             .replace("_", "\\_");
+    }
+
+    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
+    private String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**

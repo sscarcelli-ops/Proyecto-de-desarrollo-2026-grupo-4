@@ -5,6 +5,8 @@ import { useRegistro } from '../api/session';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { CampoConfirmarPassword, CampoPasswordNueva } from '../../../shared/components/CamposPassword';
+import { recortarEmail } from '../../../shared/lib/email';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 export type TipoRegistro = 'EMPRESA' | 'MONOTRIBUTISTA';
 
@@ -21,6 +23,7 @@ interface FormValues {
 export function RegistroPage() {
   const navigate = useNavigate();
   const registro = useRegistro();
+  const puedeEnviar = useEnvioUnico(registro.isPending);
   const [form] = Form.useForm<FormValues>();
 
   // Sub-paso 1: elección de tipo ('EMPRESA' | 'MONOTRIBUTISTA')
@@ -28,6 +31,8 @@ export function RegistroPage() {
   const [tipoSeleccionado, setTipoSeleccionado] = useState<TipoRegistro | null>(null);
 
   const onFinish = (values: FormValues) => {
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     registro.mutate(
       {
         email: values.email,
@@ -128,6 +133,7 @@ export function RegistroPage() {
         <Form.Item
           label="Ingrese su dirección de Email"
           name="email"
+          normalize={recortarEmail}
           rules={[
             { required: true, message: 'El email es obligatorio' },
             { type: 'email', message: 'Formato de e-mail no válido' },

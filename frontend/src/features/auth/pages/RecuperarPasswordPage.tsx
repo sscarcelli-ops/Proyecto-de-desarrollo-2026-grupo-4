@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useSolicitarRecupero } from '../api/recupero';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
+import { recortarEmail } from '../../../shared/lib/email';
 
 interface FormValues {
   email: string;
@@ -71,6 +72,7 @@ export function RecuperarPasswordPage() {
             <Form.Item
               label="Email"
               name="email"
+              normalize={recortarEmail}
               rules={[
                 { required: true, message: 'El email es obligatorio' },
                 { type: 'email', message: 'Ingresá un email válido' },

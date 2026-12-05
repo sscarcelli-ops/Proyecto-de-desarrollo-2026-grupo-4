@@ -8,6 +8,7 @@ import { PATHS } from '../../../routes/paths';
 import { NotFoundPage } from '../../../routes/NotFoundPage';
 import { idDeRuta } from '../../../shared/lib/idDeRuta';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-32: modificar un Guardia del barrio (Operador). La contraseña es opcional: en blanco no se cambia.
 export function GuardiaEditarPage() {
@@ -20,6 +21,7 @@ export function GuardiaEditarPage() {
   const [form] = Form.useForm();
   const { data: guardia, error, isLoading } = useGuardia(id);
   const modificar = useModificarGuardia(id ?? '');
+  const puedeEnviar = useEnvioUnico(modificar.isPending);
 
   const volver = () => navigate(rutaListado(PATHS.guardias));
 
@@ -48,7 +50,8 @@ export function GuardiaEditarPage() {
           textoBoton="Confirmar"
           onCancel={volver}
           onFinish={({ nombre, apellido, email, password }) => {
-            if (modificar.isPending) return;
+            // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+            if (!puedeEnviar()) return;
             modificar.mutate(
               { nombre, apellido, email, password: password || undefined },
               {
