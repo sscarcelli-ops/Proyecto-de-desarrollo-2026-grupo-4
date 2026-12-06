@@ -8,6 +8,7 @@ import { PATHS } from '../../../routes/paths';
 import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError';
 import { idDeRuta } from '../../../shared/lib/idDeRuta';
 import { useCambiarPasswordOperador, useOperador } from '../api/operadores';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 interface Valores {
   password: string;
@@ -26,12 +27,13 @@ export function OperadorPasswordPage() {
   const [form] = Form.useForm<Valores>();
   const { data: operador, error, isLoading } = useOperador(id);
   const cambiar = useCambiarPasswordOperador(id ?? '');
+  const puedeEnviar = useEnvioUnico(cambiar.isPending);
 
   const volver = () => navigate(rutaListado(PATHS.operadores));
 
   const onFinish = ({ password }: Valores) => {
-    // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro
-    if (cambiar.isPending) return;
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     cambiar.mutate(
       { password },
       {
