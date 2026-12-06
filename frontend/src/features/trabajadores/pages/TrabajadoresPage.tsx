@@ -130,8 +130,9 @@ export function TrabajadoresPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>Nombre</span>,
       key: 'nombre',
-      // Con ancho propio, el espacio que sobra se reparte entre todas las columnas en lugar de ir solo a esta
-      width: 340,
+      // Los anchos suman 860 (scroll.x): entra al lado del menú en una pantalla de 1280 y lo que sobra en pantallas
+      // más anchas se reparte entre todas, así el nombre no se queda con casi toda la tabla
+      width: 300,
       render: (_, t) => (
         <span style={{ color: t.dadoDeBaja ? palette.textSecondary : palette.text }}>
           {t.nombre} {t.apellido}
@@ -141,7 +142,7 @@ export function TrabajadoresPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>DNI</span>,
       dataIndex: 'dni',
-      width: 170,
+      width: 200,
       align: 'center' as const,
       render: (dni: string, t) => (
         <span style={{ color: t.dadoDeBaja ? palette.textSecondary : palette.text }}>
@@ -182,7 +183,7 @@ export function TrabajadoresPage() {
     {
       title: <span style={{ fontWeight: 600, color: palette.text }}>Detalle</span>,
       key: 'acciones',
-      width: 110,
+      width: 140,
       align: 'center' as const,
       render: (_, t) => (
         <Dropdown
@@ -347,7 +348,7 @@ export function TrabajadoresPage() {
                 : 'No hay trabajadores registrados. Usá el botón "Registrar trabajador" para agregar uno.'} />,
           }}
           pagination={false}
-          scroll={{ x: 750 }}
+          scroll={{ x: 860 }}
         />
       </div>
 

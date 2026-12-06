@@ -3,6 +3,8 @@ package ar.edu.grupo4.accesos.perfil;
 import ar.edu.grupo4.accesos.common.paging.OrdenPermitido;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import ar.edu.grupo4.accesos.perfil.dto.PerfilBarrioResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -24,6 +26,7 @@ import java.util.Set;
 @RequestMapping("/api/barrio/perfiles")
 @PreAuthorize("hasRole('OPERADOR')")
 @RequiredArgsConstructor
+@Tag(name = "Habilitaciones en el barrio", description = "US-33, US-34 y US-35: Empresas y Monotributistas en el barrio del Operador")
 public class HabilitacionBarrioController {
 
     private final HabilitacionBarrioService habilitacionBarrioService;
@@ -33,6 +36,7 @@ public class HabilitacionBarrioController {
      * US-35: filtros opcionales por tipo de entidad y por condición en el barrio, combinables (RF-29).
      */
     @GetMapping
+    @Operation(summary = "Listar Empresas y Monotributistas aprobados con su habilitación en el barrio")
     public PageResponse<PerfilBarrioResponse> listar(
         @RequestParam(required = false) TipoPerfil tipo,
         @RequestParam(required = false) CondicionBarrio condicion,
@@ -43,12 +47,14 @@ public class HabilitacionBarrioController {
 
     /** US-34: habilita el perfil en el barrio. */
     @PostMapping("/{id}/habilitar")
+    @Operation(summary = "Habilitar una Empresa o Monotributista en el barrio")
     public PerfilBarrioResponse habilitar(@PathVariable Long id) {
         return habilitacionBarrioService.habilitar(id);
     }
 
     /** US-34: deshabilita el perfil en el barrio. */
     @PostMapping("/{id}/deshabilitar")
+    @Operation(summary = "Deshabilitar una Empresa o Monotributista en el barrio")
     public PerfilBarrioResponse deshabilitar(@PathVariable Long id) {
         return habilitacionBarrioService.deshabilitar(id);
     }

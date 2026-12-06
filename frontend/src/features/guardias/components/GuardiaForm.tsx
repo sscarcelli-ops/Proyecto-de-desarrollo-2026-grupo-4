@@ -2,6 +2,7 @@ import { Button, Col, Flex, Form, Input, Row } from 'antd';
 import type { FormInstance } from 'antd';
 import { CampoConfirmarPassword, CampoPasswordNueva } from '../../../shared/components/CamposPassword';
 import { reglaNombre } from '../../../shared/lib/nombre';
+import { recortarEmail } from '../../../shared/lib/email';
 
 // Los valores del alta (GuardiaRequest) y de la edición (GuardiaModificarRequest) coinciden; se agrega la confirmación
 interface GuardiaFormValues {
@@ -52,6 +53,7 @@ export function GuardiaForm({ form, loading, edicion = false, initialValues, onF
       <Form.Item
         name="email"
         label="Email"
+        normalize={recortarEmail}
         rules={[
           { required: true, whitespace: true, message: 'El email es obligatorio' },
           { type: 'email', message: 'Formato de e-mail no válido' },

@@ -7,6 +7,7 @@ import { nombreConUbicacion, useAsignarOperador, useBarrio, useReemplazarOperado
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 const { Text } = Typography;
 
@@ -33,10 +34,13 @@ export function OperadorNuevoPage() {
   const crearYAsignar = useAsignarOperador(barrioId ?? 0);
   const crearYReemplazar = useReemplazarOperador(barrioId ?? 0);
   const guardando = crear.isPending || crearYAsignar.isPending || crearYReemplazar.isPending;
+  const puedeEnviar = useEnvioUnico(guardando);
 
   const volver = () => navigate(rutaListado(tieneBarrio ? PATHS.barrios : PATHS.operadores));
 
   const guardar = async (values: OperadorRequest) => {
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     try {
       if (barrio && reemplazo) {
         await crearYReemplazar.mutateAsync({ nuevoOperador: values });
@@ -57,8 +61,6 @@ export function OperadorNuevoPage() {
   };
 
   const onFinish = (values: OperadorRequest) => {
-    // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro
-    if (guardando) return;
     if (barrio && reemplazo) {
       // Reemplazar pide confirmar (US-14), también con un Operador nuevo
       const actual = `${barrio.operadorNombre} ${barrio.operadorApellido}`;

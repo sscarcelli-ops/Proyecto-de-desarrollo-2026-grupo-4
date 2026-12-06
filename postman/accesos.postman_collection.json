@@ -13,36 +13,6 @@
       },
       "item": [
         {
-          "name": "Ping",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
-                  "",
-                  "pm.test(\"Responde ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/ping",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "ping"
-              ]
-            }
-          }
-        },
-        {
           "name": "Activación cerrada (ya hay Administrador)",
           "event": [
             {
@@ -1294,14 +1264,19 @@
           }
         },
         {
-          "name": "Operadores disponibles",
+          "name": "Operadores disponibles (selector de Asignar Operador)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Trae como mucho 20 y solo Disponibles\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.content.length).to.be.at.most(20);",
+                  "  body.content.forEach((o) => pm.expect(o.estado).to.eql(\"DISPONIBLE\"));",
+                  "});"
                 ]
               }
             }
@@ -1310,14 +1285,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/operadores/disponibles",
+              "raw": "{{baseUrl}}/api/operadores?estado=DISPONIBLE&size=20",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "operadores",
-                "disponibles"
+                "operadores"
+              ],
+              "query": [
+                { "key": "estado", "value": "DISPONIBLE" },
+                { "key": "size", "value": "20" }
               ]
             }
           }
@@ -3480,7 +3458,12 @@
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "",
-                  "pm.test(\"Es una lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Es una página de hasta 20 entidades, con el total\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.content).to.be.an(\"array\");",
+                  "    pm.expect(body.content.length).to.be.at.most(20);",
+                  "    pm.expect(body.totalElements).to.be.a(\"number\");",
+                  "});"
                 ]
               }
             }
@@ -3500,7 +3483,49 @@
                 "entidades"
               ]
             },
-            "description": "US-36: Empresas y Monotributistas con algún movimiento en el barrio, para el filtro."
+            "description": "No trae todas las Empresas y Monotributistas: devuelve las primeras 20 en orden alfabético y el total, para el desplegable del filtro."
+          }
+        },
+        {
+          "name": "Buscar entidades por texto (sin tildes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Todas las que vuelven coinciden con el texto\", () => {",
+                  "    const sinTildes = (s) => s.normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase();",
+                  "    pm.response.json().content.forEach((e) => pm.expect(sinTildes(e.nombre)).to.include(\"sa\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/barrio/movimientos/entidades?q=SA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "barrio",
+                "movimientos",
+                "entidades"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "SA"
+                }
+              ]
+            },
+            "description": "Busca por razón social, nombre, apellido o CUIT/CUIL sin distinguir mayúsculas ni tildes."
           }
         },
         {

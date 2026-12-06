@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Acceso a datos de los movimientos (ingresos y egresos). Solo inserción: nunca se modifica ni se borra (RN-06). */
@@ -132,27 +133,53 @@ public class MovimientoRepository {
         return new PageResponse<>(content, pageable.getPageNumber(), pageable.getPageSize(), totalElements, totalPages);
     }
 
+    // Nombre visible de la entidad: la razón social de la Empresa o "nombre apellido" del Monotributista
+    private static final String NOMBRE_ENTIDAD = "COALESCE(p.razon_social, p.nombre || ' ' || p.apellido)";
+
+    // Filtro de entidades: con al menos un movimiento en el barrio, opcionalmente una sola (id) y opcionalmente las que
+    // coinciden con el texto. El texto llega en minúsculas, sin tildes y con los comodines de LIKE escapados; acá se
+    // compara igual normalizado con TRANSLATE, como en el listado de Operadores. EXISTS usa los índices de trabajador
+    // por perfil y de movimiento por trabajador, sin recorrer todos los movimientos del barrio.
+    private static final String ENTIDADES_DESDE = """
+        FROM perfil p
+        WHERE EXISTS (
+                SELECT 1 FROM trabajador t
+                JOIN movimiento m ON m.trabajador_id = t.id
+                WHERE t.perfil_id = p.id AND m.barrio_id = ?)
+          AND (CAST(? AS bigint) IS NULL OR p.id = ?)
+          AND (CAST(? AS text) IS NULL
+               OR TRANSLATE(LOWER(COALESCE(p.razon_social, p.nombre || ' ' || p.apellido)), 'áéíóúüñàèìòù', 'aeiouunaeiou')
+                  LIKE '%' || CAST(? AS text) || '%'
+               OR TRANSLATE(LOWER(COALESCE(p.apellido || ' ' || p.nombre, '')), 'áéíóúüñàèìòù', 'aeiouunaeiou')
+                  LIKE '%' || CAST(? AS text) || '%'
+               OR p.cuit_cuil LIKE '%' || CAST(? AS text) || '%')
+        """;
+
     /**
-     * US-36: Entidades (Empresas y Monotributistas) con movimientos en el barrio para poblar el dropdown de filtro.
-     * Incluye todas las entidades que registraron al menos un ingreso o egreso en el barrio, incluso si hoy
-     * están suspendidas o deshabilitadas.
+     * US-36: Entidades (Empresas y Monotributistas) con movimientos en el barrio para el desplegable de filtro.
+     * Incluye todas las que registraron al menos un ingreso o egreso en el barrio, incluso si hoy están suspendidas o
+     * deshabilitadas. No las trae todas: devuelve una página (como mucho el tamaño pedido) en orden alfabético, con el
+     * total, para que el desplegable diga si hay más de las que muestra.
+     *
+     * @param texto texto ya normalizado y escapado, o null para no filtrar por texto
+     * @param id    una entidad puntual (para mostrar el nombre de la elegida al recargar), o null
      */
-    public List<EntidadFiltroResponse> listarEntidadesDelBarrio(Long barrioId) {
-        String sql = """
-            SELECT DISTINCT p.id,
-                   COALESCE(p.razon_social, p.nombre || ' ' || p.apellido) AS nombre,
-                   p.tipo
-            FROM movimiento m
-            JOIN trabajador t ON t.id = m.trabajador_id
-            JOIN perfil p ON p.id = t.perfil_id
-            WHERE m.barrio_id = ?
-            ORDER BY nombre
-            """;
-        return jdbc.query(sql, (rs, rowNum) -> new EntidadFiltroResponse(
-                rs.getLong("id"),
-                rs.getString("nombre"),
-                rs.getString("tipo")
-        ), barrioId);
+    public PageResponse<EntidadFiltroResponse> listarEntidadesDelBarrio(Long barrioId, String texto, Long id, Pageable pageable) {
+        Object[] params = {barrioId, id, id, texto, texto, texto, texto};
+        Long total = jdbc.queryForObject("SELECT COUNT(*) " + ENTIDADES_DESDE, Long.class, params);
+        long totalElements = total == null ? 0 : total;
+
+        List<Object> conPagina = new ArrayList<>(Arrays.asList(params));
+        conPagina.add(pageable.getPageSize());
+        conPagina.add(pageable.getOffset());
+        List<EntidadFiltroResponse> content = jdbc.query(
+            "SELECT p.id, " + NOMBRE_ENTIDAD + " AS nombre, p.tipo " + ENTIDADES_DESDE
+                + " ORDER BY LOWER(" + NOMBRE_ENTIDAD + "), p.id LIMIT ? OFFSET ?",
+            (rs, rowNum) -> new EntidadFiltroResponse(rs.getLong("id"), rs.getString("nombre"), rs.getString("tipo")),
+            conPagina.toArray());
+
+        int totalPages = pageable.getPageSize() > 0 ? (int) Math.ceil((double) totalElements / pageable.getPageSize()) : 0;
+        return new PageResponse<>(content, pageable.getPageNumber(), pageable.getPageSize(), totalElements, totalPages);
     }
 
     /**

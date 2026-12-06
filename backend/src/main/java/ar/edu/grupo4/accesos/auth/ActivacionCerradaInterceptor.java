@@ -12,8 +12,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * US-01: con el Administrador ya creado, la activación deja de existir. Todos los endpoints de /api/auth/activacion
  * responden el mismo 404 que una ruta inexistente, antes de leer el pedido: no se valida el cuerpo ni se compara
- * ningún código, así no queda un campo abierto para probar códigos (pedido del profesor: "mientras más dejes abierto,
- * más posibilidades de ataque").
+ * ningún código, así no queda un campo abierto para probar códigos: cuanto menos queda expuesto, menos superficie
+ * de ataque.
  */
 @Configuration
 @RequiredArgsConstructor

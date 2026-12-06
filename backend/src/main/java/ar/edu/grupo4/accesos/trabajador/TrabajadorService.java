@@ -21,9 +21,11 @@ import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -160,7 +162,7 @@ public class TrabajadorService {
             Pageable pageable) {
 
         Long perfilId = usuarioActual.perfilIdAprobado();
-        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(q.trim()) : null;
+        String filtroTexto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
         String estadoFiltro = (estadoDocumental != null) ? estadoDocumental.name() : null;
         boolean mostrarBajas = Boolean.TRUE.equals(incluirBajas);
         LocalDate hoy = LocalDate.now();
@@ -185,6 +187,11 @@ public class TrabajadorService {
             .replace("\\", "\\\\")
             .replace("%", "\\%")
             .replace("_", "\\_");
+    }
+
+    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
+    private String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**

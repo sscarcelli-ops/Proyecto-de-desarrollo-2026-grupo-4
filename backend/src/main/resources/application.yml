@@ -78,6 +78,9 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+    # Secciones (@Tag) en orden alfabético; dentro de cada una, los endpoints por ruta
+    tags-sorter: alpha
+    operations-sorter: alpha
 
 # Logs (T-10): por consola siempre y, si se define LOG_FILE, también a un archivo que rota solo.
 # Cada línea lleva el número de petición y el usuario del token: [a1b2c3d4 u:7]. Así se siguen todos los mensajes de

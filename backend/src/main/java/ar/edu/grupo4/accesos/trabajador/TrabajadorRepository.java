@@ -26,11 +26,11 @@ public interface TrabajadorRepository extends JpaRepository<Trabajador, Long> {
           AND (:incluirBajas = true OR t.fechaBaja IS NULL)
           AND (
             :q IS NULL OR :q = '' OR
-            LOWER(t.nombre) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(t.apellido) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(t.nombre), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(t.apellido), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
             LOWER(t.dni) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(CONCAT(t.nombre, ' ', t.apellido)) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\' OR
-            LOWER(CONCAT(t.apellido, ' ', t.nombre)) LIKE LOWER(CONCAT('%', :q, '%')) ESCAPE '\\'
+            CAST(FUNCTION('translate', LOWER(CONCAT(t.nombre, ' ', t.apellido)), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\' OR
+            CAST(FUNCTION('translate', LOWER(CONCAT(t.apellido, ' ', t.nombre)), 'áéíóúüñàèìòù', 'aeiouunaeiou') AS String) LIKE CONCAT('%', :q, '%') ESCAPE '\\'
           )
           AND (
             :estadoDocumental IS NULL OR

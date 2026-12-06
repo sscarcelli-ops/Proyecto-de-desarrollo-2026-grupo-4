@@ -11,6 +11,7 @@ import { useCambiarEstadoGuardia, useGuardias, type Guardia } from '../api/guard
 import { EstadoVacio } from '../../../shared/components/EstadoVacio';
 import { TablaResponsiva } from '../../../shared/components/TablaResponsiva';
 import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
+import { NombreBarrioOperador } from '../../barrios/components/NombreBarrioOperador';
 import { useParametrosUrl, usePaginaValida } from '../../../shared/hooks/useParametrosUrl';
 
 const TAMANO_PAGINA = 10;
@@ -99,47 +100,50 @@ export function GuardiasPage() {
   ];
 
   return (
-    <Flex vertical gap={16}>
-      <EncabezadoPagina
-        titulo="Guardias"
-        descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
-        style={{ marginBottom: 0 }}
-        accion={<Button type="primary" onClick={() => navigate(PATHS.guardiaNuevo)}>Nuevo Guardia</Button>}
-      />
-
-      <div style={{ backgroundColor: palette.surface, borderRadius: 8 }}>
-        <TablaResponsiva<Guardia>
-          columnaTitulo="nombre"
-          columnaAcciones="acciones"
-          bordered
-          className="tabla-redondeada"
-          rowKey="id"
-          columns={columnas}
-          dataSource={data?.content ?? []}
-          loading={isLoading}
-          scroll={{ x: 640 }}
-          pagination={false}
-          locale={{
-            // US-32 CA-9
-            emptyText: (
-              <EstadoVacio error={Boolean(error)} mensaje={<>
-                {error ? getErrorMessage(error) : 'Actualmente no existen Guardias creados para el barrio privado'}
-              </>} />
-            ),
-          }}
+    <div style={{ width: '100%' }}>
+      <NombreBarrioOperador />
+      <Flex vertical gap={16}>
+        <EncabezadoPagina
+          titulo="Guardias"
+          descripcion="Guardias de tu barrio: alta, datos y habilitación para operar en la garita"
+          style={{ marginBottom: 0 }}
+          accion={<Button type="primary" onClick={() => navigate(PATHS.guardiaNuevo)}>Nuevo Guardia</Button>}
         />
-      </div>
 
-      <Flex justify="center">
-        <Pagination
-          current={pagina}
-          pageSize={TAMANO_PAGINA}
-          total={data?.totalElements ?? 0}
-          showSizeChanger={false}
-          hideOnSinglePage
-          onChange={(page) => url.cambiar({ pagina: page })}
-        />
+        <div style={{ backgroundColor: palette.surface, borderRadius: 8 }}>
+          <TablaResponsiva<Guardia>
+            columnaTitulo="nombre"
+            columnaAcciones="acciones"
+            bordered
+            className="tabla-redondeada"
+            rowKey="id"
+            columns={columnas}
+            dataSource={data?.content ?? []}
+            loading={isLoading}
+            scroll={{ x: 640 }}
+            pagination={false}
+            locale={{
+              // US-32 CA-9
+              emptyText: (
+                <EstadoVacio error={Boolean(error)} mensaje={<>
+                  {error ? getErrorMessage(error) : 'Actualmente no existen Guardias creados para el barrio privado'}
+                </>} />
+              ),
+            }}
+          />
+        </div>
+
+        <Flex justify="center">
+          <Pagination
+            current={pagina}
+            pageSize={TAMANO_PAGINA}
+            total={data?.totalElements ?? 0}
+            showSizeChanger={false}
+            hideOnSinglePage
+            onChange={(page) => url.cambiar({ pagina: page })}
+          />
+        </Flex>
       </Flex>
-    </Flex>
+    </div>
   );
 }

@@ -7,7 +7,6 @@ export const PATHS = {
   solicitarPerfil: '/solicitar-perfil', // US-03
   recuperarPassword: '/recuperar-contrasena', // US-06: pedir el enlace
   restablecerPassword: '/restablecer-contrasena', // US-06: el enlace del correo (?token=...). El backend arma esta dirección
-  ping: '/ping', // prueba de conexión con el backend (T-02)
   // Con sesión
   inicio: '/inicio',
   cambiarPassword: '/cambiar-contrasena', // US-07

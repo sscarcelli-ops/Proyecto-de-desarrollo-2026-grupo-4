@@ -6,6 +6,7 @@ import { BarrioForm } from '../components/BarrioForm';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-10: alta de barrio (Administrador). Obligatorios: nombre, provincia y localidad (T-11) y dirección.
 export function BarrioNuevoPage() {
@@ -13,10 +14,11 @@ export function BarrioNuevoPage() {
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm();
   const crear = useCrearBarrio();
+  const puedeEnviar = useEnvioUnico(crear.isPending);
 
   const onFinish = (values: BarrioRequest) => {
-    // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro
-    if (crear.isPending) return;
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     crear.mutate(values, {
       onSuccess: () => {
         message.success('Barrio creado. Queda Inactivo hasta que tenga Operador.');

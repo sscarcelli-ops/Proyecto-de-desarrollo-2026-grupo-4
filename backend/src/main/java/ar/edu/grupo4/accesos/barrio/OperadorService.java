@@ -17,8 +17,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.Collection;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -90,14 +91,6 @@ public class OperadorService {
         return usuarioService.buscarPorId(id).map(Usuario::getEmail).orElseThrow(NotFoundException::new);
     }
 
-    /** US-45: Operadores sin barrio asignado, ordenados por apellido y nombre. */
-    @Transactional(readOnly = true)
-    public List<OperadorResponse> listarDisponibles() {
-        return operadorRepository.findDisponibles().stream()
-            .map(o -> new OperadorResponse(o.getId(), o.getNombre(), o.getApellido(), o.getEmail(), o.getTelefono()))
-            .toList();
-    }
-
     /** US-14: cierra las sesiones de un Operador que deja de tener barrio (el id del Operador es el de su cuenta). */
     @Transactional
     public void cerrarSesiones(Long operadorId) {
@@ -122,10 +115,15 @@ public class OperadorService {
      */
     @Transactional(readOnly = true)
     public PageResponse<OperadorListadoResponse> listar(EstadoOperador estado, String q, Pageable pageable) {
-        String texto = (q != null && !q.isBlank()) ? escaparLike(q.trim()) : null;
+        String texto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
         return PageResponse.from(
             operadorRepository.listarConFiltros(estado == null ? null : estado.name(), texto, pageable),
             OperadorListadoResponse::from);
+    }
+
+    // Minúsculas y sin tildes, igual que SIN_TILDES en OperadorRepository: "Inés" -> "ines", "Núñez" -> "nunez"
+    private String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     // Lo que escribe la persona se busca como texto: %, _ y la barra no actúan como comodines
