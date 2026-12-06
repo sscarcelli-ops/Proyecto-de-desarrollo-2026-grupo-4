@@ -52,8 +52,9 @@ export function EncabezadoPagina({
         {/* En el celular el botón ocupa todo el ancho (clase en index.css) */}
         {accion && <div className={esCelular ? 'encabezado-accion-celular' : undefined}>{accion}</div>}
       </Flex>
+      {/* En el celular el buscador y los filtros ocupan todo el ancho, como el botón (clase en index.css) */}
       {filtros && (
-        <Flex gap={12} align="center" wrap>
+        <Flex gap={12} align="center" wrap className={esCelular ? 'encabezado-filtros-celular' : undefined}>
           {filtros}
         </Flex>
       )}

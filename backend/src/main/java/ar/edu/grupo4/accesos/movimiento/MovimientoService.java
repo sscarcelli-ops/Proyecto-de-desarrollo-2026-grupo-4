@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -54,11 +56,27 @@ public class MovimientoService {
 
     /**
      * US-36: Empresas y Monotributistas con al menos un movimiento en el barrio, para el filtro. Incluye a los que
-     * hoy están deshabilitados o suspendidos: su historial se sigue pudiendo consultar.
+     * hoy están deshabilitados o suspendidos: su historial se sigue pudiendo consultar. Paginado y con búsqueda por
+     * razón social, nombre, apellido o CUIT/CUIL, sin distinguir mayúsculas ni tildes: así el desplegable anda igual
+     * con 10 o con miles de entidades.
      */
     @Transactional(readOnly = true)
-    public List<EntidadFiltroResponse> listarEntidadesFiltro(Long barrioId) {
-        return movimientoRepository.listarEntidadesDelBarrio(barrioId);
+    public PageResponse<EntidadFiltroResponse> listarEntidadesFiltro(Long barrioId, String q, Long id, Pageable pageable) {
+        String texto = (q != null && !q.isBlank()) ? escaparLike(sinTildes(q.trim())) : null;
+        return movimientoRepository.listarEntidadesDelBarrio(barrioId, texto, id, pageable);
+    }
+
+    // Minúsculas y sin tildes, igual que el TRANSLATE de la consulta: "Álvarez" -> "alvarez", "Núñez" -> "nunez"
+    private String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
+    // Lo que escribe la persona se busca como texto: %, _ y la barra no actúan como comodines
+    private String escaparLike(String texto) {
+        return texto
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_");
     }
 
     /**

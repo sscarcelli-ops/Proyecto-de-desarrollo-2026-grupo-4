@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { MI_SOLICITUD_KEY } from '../../perfiles/api/perfiles';
 import type { CuentaCreadaState } from './ActivacionPage';
 import type { PasswordRestablecidaState } from './RestablecerPasswordPage';
+import { recortarEmail } from '../../../shared/lib/email';
 
 /**
  * US-04: inicio de sesión (wireframe "Bienvenido"). Una sola pantalla para escritorio y celular: el formulario
@@ -94,6 +95,7 @@ export function LoginPage() {
         <Form.Item
           label="Email"
           name="email"
+          normalize={recortarEmail}
           rules={[
             { required: true, message: 'El email es obligatorio' },
             { type: 'email', message: 'Ingresá un email válido' },

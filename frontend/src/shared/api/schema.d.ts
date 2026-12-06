@@ -11,7 +11,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener un trabajador */
         get: operations["obtener"];
+        /** Modificar nombre y apellido de un trabajador */
         put: operations["editar"];
         post?: never;
         delete?: never;
@@ -28,7 +30,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Corregir y reenviar la solicitud rechazada */
         put: operations["reenviar"];
+        /** Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 2) */
         post: operations["solicitar"];
         delete?: never;
         options?: never;
@@ -43,7 +47,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener un Operador */
         get: operations["obtener_1"];
+        /** Modificar nombre, apellido y teléfono de un Operador */
         put: operations["modificar"];
         post?: never;
         delete?: never;
@@ -77,7 +83,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener un Guardia */
         get: operations["obtener_3"];
+        /** Modificar un Guardia */
         put: operations["modificar_2"];
         post?: never;
         delete?: never;
@@ -94,6 +102,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Activar o desactivar un Guardia */
         put: operations["cambiarEstado"];
         post?: never;
         delete?: never;
@@ -109,7 +118,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener un barrio */
         get: operations["obtener_4"];
+        /** Modificar un barrio */
         put: operations["modificar_3"];
         post?: never;
         delete?: never;
@@ -126,6 +137,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Asignar un Operador a un barrio sin Operador y activarlo */
         put: operations["asignarOperador"];
         post?: never;
         delete?: never;
@@ -142,6 +154,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Reemplazar el Operador de un barrio */
         put: operations["reemplazarOperador"];
         post?: never;
         delete?: never;
@@ -158,6 +171,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        /** Activar o desactivar un barrio */
         put: operations["cambiarEstado_1"];
         post?: never;
         delete?: never;
@@ -173,8 +187,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar los trabajadores, paginado y con filtros */
         get: operations["listar"];
         put?: never;
+        /** Registrar un trabajador */
         post: operations["crear"];
         delete?: never;
         options?: never;
@@ -191,6 +207,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Reincorporar a un trabajador dado de baja */
         post: operations["reincorporar"];
         delete?: never;
         options?: never;
@@ -205,9 +222,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Ver la foto de un trabajador */
         get: operations["descargarFoto"];
         put?: never;
+        /** Cargar o reemplazar la foto de un trabajador */
         post: operations["cargarFoto"];
+        /** Eliminar la foto de un trabajador */
         delete: operations["eliminarFoto"];
         options?: never;
         head?: never;
@@ -223,6 +243,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Cargar o renovar la ART o el Seguro de Vida de un trabajador */
         post: operations["cargarDocumento"];
         delete?: never;
         options?: never;
@@ -239,6 +260,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Dar de baja a un trabajador */
         post: operations["darDeBaja"];
         delete?: never;
         options?: never;
@@ -255,6 +277,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Suspender una Empresa o Monotributista */
         post: operations["suspender"];
         delete?: never;
         options?: never;
@@ -271,6 +294,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Rechazar una solicitud con motivo */
         post: operations["rechazar"];
         delete?: never;
         options?: never;
@@ -287,6 +311,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Reactivar una Empresa o Monotributista suspendido */
         post: operations["reactivar"];
         delete?: never;
         options?: never;
@@ -303,6 +328,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Aprobar una solicitud */
         post: operations["aprobar"];
         delete?: never;
         options?: never;
@@ -317,8 +343,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar Operadores, paginado, con filtro de estado y búsqueda por nombre, apellido o email */
         get: operations["listar_1"];
         put?: never;
+        /** Crear un Operador */
         post: operations["crear_1"];
         delete?: never;
         options?: never;
@@ -369,8 +397,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar los Guardias del barrio, paginado */
         get: operations["listar_2"];
         put?: never;
+        /** Crear un Guardia */
         post: operations["crear_2"];
         delete?: never;
         options?: never;
@@ -387,6 +417,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Verificar si un trabajador puede ingresar */
         post: operations["verificar"];
         delete?: never;
         options?: never;
@@ -403,6 +434,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Registrar el ingreso de un trabajador */
         post: operations["ingreso"];
         delete?: never;
         options?: never;
@@ -419,6 +451,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Registrar el egreso de un trabajador */
         post: operations["egreso"];
         delete?: never;
         options?: never;
@@ -433,8 +466,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar barrios, paginado y con filtro de estado */
         get: operations["listar_3"];
         put?: never;
+        /** Crear un barrio */
         post: operations["crear_3"];
         delete?: never;
         options?: never;
@@ -451,6 +486,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Habilitar una Empresa o Monotributista en el barrio */
         post: operations["habilitar"];
         delete?: never;
         options?: never;
@@ -467,6 +503,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Deshabilitar una Empresa o Monotributista en el barrio */
         post: operations["deshabilitar"];
         delete?: never;
         options?: never;
@@ -483,6 +520,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Registrarse (paso 1: crea la cuenta e inicia sesión) */
         post: operations["registrar"];
         delete?: never;
         options?: never;
@@ -499,6 +537,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Pedir el enlace de recupero (siempre 204, exista o no el email) */
         post: operations["solicitarRecupero"];
         delete?: never;
         options?: never;
@@ -515,6 +554,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Validar el enlace de recupero sin consumirlo */
         post: operations["validarEnlaceRecupero"];
         delete?: never;
         options?: never;
@@ -531,6 +571,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Definir la contraseña nueva y consumir el enlace */
         post: operations["restablecerPassword"];
         delete?: never;
         options?: never;
@@ -547,6 +588,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Cerrar todas las sesiones del usuario */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -563,6 +605,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Iniciar sesión */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -579,6 +622,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Cambiar la contraseña */
         post: operations["cambiarPassword"];
         delete?: never;
         options?: never;
@@ -593,8 +637,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Consultar si la activación sigue abierta */
         get: operations["disponible"];
         put?: never;
+        /** Crear el Administrador inicial y consumir el código */
         post: operations["activar"];
         delete?: never;
         options?: never;
@@ -611,6 +657,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Validar el código de activación */
         post: operations["validar"];
         delete?: never;
         options?: never;
@@ -625,6 +672,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar las provincias */
         get: operations["provincias"];
         put?: never;
         post?: never;
@@ -641,6 +689,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar las localidades de una provincia */
         get: operations["localidades"];
         put?: never;
         post?: never;
@@ -657,7 +706,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Ver el PDF de un documento de un trabajador */
         get: operations["descargarDocumento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reportes/informe-general": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener el informe general: barrios, Empresas y Monotributistas y Operadores por estado */
+        get: operations["obtener_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -673,6 +740,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Consultar el historial de accesos propio, paginado y con filtros */
         get: operations["consultarHistorialPropio"];
         put?: never;
         post?: never;
@@ -689,6 +757,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar los barrios habilitados, para el filtro del historial */
         get: operations["listarBarriosHabilitados"];
         put?: never;
         post?: never;
@@ -714,22 +783,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ping"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/perfiles": {
         parameters: {
             query?: never;
@@ -737,6 +790,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar Empresas y Monotributistas, paginado y con filtros */
         get: operations["listar_4"];
         put?: never;
         post?: never;
@@ -753,6 +807,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener una Empresa o Monotributista */
         get: operations["obtenerPorId"];
         put?: never;
         post?: never;
@@ -769,6 +824,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Ver la constancia de inscripción (PDF) */
         get: operations["obtenerConstancia"];
         put?: never;
         post?: never;
@@ -785,23 +841,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Consultar la solicitud de la cuenta en sesión */
         get: operations["miSolicitud"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/operadores/disponibles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["disponibles"];
         put?: never;
         post?: never;
         delete?: never;
@@ -835,6 +876,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Buscar un trabajador por DNI */
         get: operations["buscar"];
         put?: never;
         post?: never;
@@ -851,7 +893,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["obtener_5"];
+        /** Obtener el barrio de la sesión */
+        get: operations["obtener_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -867,6 +910,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Listar Empresas y Monotributistas aprobados con su habilitación en el barrio */
         get: operations["listar_5"];
         put?: never;
         post?: never;
@@ -883,6 +927,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Consultar el historial de accesos del barrio, paginado y con filtros */
         get: operations["consultarHistorial"];
         put?: never;
         post?: never;
@@ -899,6 +944,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Buscar las Empresas y Monotributistas para el filtro del historial (paginado) */
         get: operations["listarEntidadesFiltro"];
         put?: never;
         post?: never;
@@ -915,6 +961,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Obtener el usuario de la sesión */
         get: operations["me"];
         put?: never;
         post?: never;
@@ -934,6 +981,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
+        /** Eliminar un documento de un trabajador */
         delete: operations["eliminarDocumento_1"];
         options?: never;
         head?: never;
@@ -1218,6 +1266,43 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        BarriosResponse: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            activos: number;
+            /** Format: int64 */
+            inactivos: number;
+            /** Format: int64 */
+            sinOperador: number;
+        };
+        InformeGeneralResponse: {
+            barrios: components["schemas"]["BarriosResponse"];
+            perfiles: components["schemas"]["PerfilesResponse"];
+            operadores: components["schemas"]["OperadoresResponse"];
+        };
+        OperadoresResponse: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            disponibles: number;
+        };
+        PerfilesResponse: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            pendientes: number;
+            /** Format: int64 */
+            aprobados: number;
+            /** Format: int64 */
+            rechazados: number;
+            /** Format: int64 */
+            suspendidos: number;
+            /** Format: int64 */
+            empresas: number;
+            /** Format: int64 */
+            monotributistas: number;
+        };
         MovimientoPropioResponse: {
             /** Format: int64 */
             id: number;
@@ -1264,12 +1349,6 @@ export interface components {
             totalElements: number;
             /** Format: int32 */
             totalPages: number;
-        };
-        PingResponse: {
-            status: string;
-            message: string;
-            /** Format: date-time */
-            timestamp: string;
         };
         PageResponsePerfilResponse: {
             content: components["schemas"]["PerfilResponse"][];
@@ -1396,6 +1475,17 @@ export interface components {
             id: number;
             nombre: string;
             tipo: string;
+        };
+        PageResponseEntidadFiltroResponse: {
+            content: components["schemas"]["EntidadFiltroResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         UsuarioActualResponse: {
             email: string;
@@ -2718,6 +2808,26 @@ export interface operations {
             };
         };
     };
+    obtener_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InformeGeneralResponse"];
+                };
+            };
+        };
+    };
     consultarHistorialPropio: {
         parameters: {
             query: {
@@ -2782,26 +2892,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseBarrioHabilitadoResponse"];
-                };
-            };
-        };
-    };
-    ping: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PingResponse"];
                 };
             };
         };
@@ -2894,26 +2984,6 @@ export interface operations {
             };
         };
     };
-    disponibles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OperadorResponse"][];
-                };
-            };
-        };
-    };
     descargarDocumento_1: {
         parameters: {
             query?: never;
@@ -2980,7 +3050,7 @@ export interface operations {
             };
         };
     };
-    obtener_5: {
+    obtener_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3052,7 +3122,11 @@ export interface operations {
     };
     listarEntidadesFiltro: {
         parameters: {
-            query?: never;
+            query: {
+                q?: string;
+                id?: number;
+                pageable: components["schemas"]["Pageable"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3065,7 +3139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["EntidadFiltroResponse"][];
+                    "*/*": components["schemas"]["PageResponseEntidadFiltroResponse"];
                 };
             };
         };

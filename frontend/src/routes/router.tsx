@@ -20,7 +20,6 @@ import { RecuperarPasswordPage } from '../features/auth/pages/RecuperarPasswordP
 import { RestablecerPasswordPage } from '../features/auth/pages/RestablecerPasswordPage';
 import { SolicitarPerfilPage } from '../features/perfiles/pages/SolicitarPerfilPage';
 import { EstadoSolicitudPage } from '../features/perfiles/pages/EstadoSolicitudPage';
-import { PingPage } from '../features/health/pages/PingPage';
 import { GaritaPage } from '../features/garita/pages/GaritaPage';
 import { BarriosPage } from '../features/barrios/pages/BarriosPage';
 import { BarrioNuevoPage } from '../features/barrios/pages/BarrioNuevoPage';
@@ -65,7 +64,6 @@ export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
     children: [
-      { path: PATHS.ping, element: <PingPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

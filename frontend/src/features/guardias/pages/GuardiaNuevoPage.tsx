@@ -6,6 +6,7 @@ import { GuardiaForm } from '../components/GuardiaForm';
 import { getErrorMessage } from '../../../shared/lib/apiError';
 import { PATHS } from '../../../routes/paths';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-32: alta de Guardia (Operador). Queda habilitado y asociado al barrio del Operador, que sale del token.
 export function GuardiaNuevoPage() {
@@ -13,6 +14,7 @@ export function GuardiaNuevoPage() {
   const { message } = AntdApp.useApp();
   const [form] = Form.useForm();
   const crear = useCrearGuardia();
+  const puedeEnviar = useEnvioUnico(crear.isPending);
 
   const volver = () => navigate(rutaListado(PATHS.guardias));
 
@@ -24,8 +26,8 @@ export function GuardiaNuevoPage() {
         textoBoton="Crear Guardia"
         onCancel={volver}
         onFinish={({ nombre, apellido, email, password }) => {
-          // Enter dos veces seguidas dispara el envío dos veces: mientras se guarda, no se acepta otro
-          if (crear.isPending) return;
+          // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+          if (!puedeEnviar()) return;
           crear.mutate(
             { nombre, apellido, email, password: password ?? '' },
             {

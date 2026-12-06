@@ -6,6 +6,8 @@ import ar.edu.grupo4.accesos.perfil.dto.PerfilResponse;
 import ar.edu.grupo4.accesos.perfil.dto.RechazarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SolicitarPerfilRequest;
 import ar.edu.grupo4.accesos.perfil.dto.SuspenderPerfilRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
+@Tag(name = "Empresas y Monotributistas", description = "Solicitud de perfil (registro paso 2) y su revisión por el Administrador")
 public class PerfilController {
 
     private final PerfilService perfilService;
@@ -45,6 +48,7 @@ public class PerfilController {
      */
     @PostMapping(value = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 2)")
     public PerfilResponse solicitar(
         @AuthenticationPrincipal Jwt jwt,
         @Valid @ModelAttribute SolicitarPerfilRequest request
@@ -58,6 +62,7 @@ public class PerfilController {
      * es opcional (sin archivo, queda la anterior). La solicitud se busca por el usuario del token, nunca por un id.
      */
     @PutMapping(value = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Corregir y reenviar la solicitud rechazada")
     public PerfilResponse reenviar(
         @AuthenticationPrincipal Jwt jwt,
         @Valid @ModelAttribute SolicitarPerfilRequest request
@@ -70,6 +75,7 @@ public class PerfilController {
      * US-08: Consulta el perfil asociado a la cuenta en sesión (para saber si tiene solicitud y en qué estado).
      */
     @GetMapping("/perfil/mi-solicitud")
+    @Operation(summary = "Consultar la solicitud de la cuenta en sesión")
     public PerfilResponse miSolicitud(@AuthenticationPrincipal Jwt jwt) {
         Long usuarioId = Long.valueOf(jwt.getSubject());
         return perfilService.obtenerPorUsuarioId(usuarioId);
@@ -81,6 +87,7 @@ public class PerfilController {
      */
     @GetMapping("/perfiles")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Listar Empresas y Monotributistas, paginado y con filtros")
     public PageResponse<PerfilResponse> listar(
         @RequestParam(required = false) EstadoPerfil estado,
         @RequestParam(required = false) @Size(max = 100, message = "La búsqueda no puede superar los 100 caracteres") String q,
@@ -95,6 +102,7 @@ public class PerfilController {
      */
     @GetMapping("/perfiles/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Obtener una Empresa o Monotributista")
     public PerfilResponse obtenerPorId(@PathVariable Long id) {
         return perfilService.obtenerPorId(id);
     }
@@ -105,6 +113,7 @@ public class PerfilController {
      */
     @GetMapping("/perfiles/{id}/constancia")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Ver la constancia de inscripción (PDF)")
     public ResponseEntity<Resource> obtenerConstancia(@PathVariable Long id) {
         Resource resource = perfilService.obtenerConstancia(id);
         return ResponseEntity.ok()
@@ -119,6 +128,7 @@ public class PerfilController {
      */
     @PostMapping("/perfiles/{id}/aprobar")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Aprobar una solicitud")
     public PerfilResponse aprobar(@PathVariable Long id) {
         return perfilService.aprobar(id);
     }
@@ -128,6 +138,7 @@ public class PerfilController {
      */
     @PostMapping("/perfiles/{id}/rechazar")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Rechazar una solicitud con motivo")
     public PerfilResponse rechazar(
         @PathVariable Long id,
         @Valid @RequestBody RechazarPerfilRequest request
@@ -140,6 +151,7 @@ public class PerfilController {
      */
     @PostMapping("/perfiles/{id}/suspender")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Suspender una Empresa o Monotributista")
     public PerfilResponse suspender(
         @PathVariable Long id,
         @Valid @RequestBody(required = false) SuspenderPerfilRequest request
@@ -152,6 +164,7 @@ public class PerfilController {
      */
     @PostMapping("/perfiles/{id}/reactivar")
     @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Reactivar una Empresa o Monotributista suspendido")
     public PerfilResponse reactivar(@PathVariable Long id) {
         return perfilService.reactivar(id);
     }

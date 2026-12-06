@@ -10,6 +10,7 @@ import { getErrorMessage, toFormFieldErrors } from '../../../shared/lib/apiError
 import { reglaTelefono } from '../../../shared/lib/telefono';
 import { reglaNombre } from '../../../shared/lib/nombre';
 import { PATHS } from '../../../routes/paths';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 type TipoRegistro = 'EMPRESA' | 'MONOTRIBUTISTA';
 
@@ -37,6 +38,7 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
   const reenviarSolicitud = useReenviarSolicitud();
   // El pedido que corresponde: solicitar (US-03) o corregir y reenviar (US-09)
   const envio = correccion ? reenviarSolicitud : solicitarPerfil;
+  const puedeEnviar = useEnvioUnico(envio.isPending);
   const { data: perfilExistente, isLoading: cargandoPerfil } = useMiSolicitud();
   const [form] = Form.useForm<FormValues>();
   // Solo se corrige una solicitud rechazada
@@ -126,6 +128,8 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
       formData.append('dni', values.dni ?? '');
     }
 
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     envio.mutate(formData, {
       onSuccess: () => {
         sessionStorage.removeItem('registro_tipo');

@@ -8,6 +8,7 @@ import { PATHS } from '../../../routes/paths';
 import { NotFoundPage } from '../../../routes/NotFoundPage';
 import { idDeRuta } from '../../../shared/lib/idDeRuta';
 import { PaginaFormulario } from '../../../shared/components/PaginaFormulario';
+import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 
 // US-11: modificar un barrio (Administrador). Edita nombre, provincia y localidad (T-11) y dirección.
 // El Operador se asigna por US-45 y se cambia por US-14; el estado, por US-12.
@@ -21,11 +22,13 @@ export function BarrioEditarPage() {
   const [form] = Form.useForm();
   const { data: barrio, error, isLoading } = useBarrio(id);
   const modificar = useModificarBarrio(id ?? '');
+  const puedeEnviar = useEnvioUnico(modificar.isPending);
 
   const volver = () => navigate(rutaListado(PATHS.barrios));
 
   const onFinish = (values: BarrioRequest) => {
-    if (modificar.isPending) return;
+    // Doble clic o Enter dos veces: el segundo envío se descarta (ver useEnvioUnico)
+    if (!puedeEnviar()) return;
     modificar.mutate(values, {
       onSuccess: () => {
         message.success('Barrio actualizado.');

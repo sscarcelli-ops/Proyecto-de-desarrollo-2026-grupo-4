@@ -39,8 +39,6 @@ public class SecurityConfig {
     // Rutas sin sesión, en un solo lugar: se permiten sin token y en ellas el token se ignora (ver bearerTokenResolver).
     // Cambiar contraseña (US-07) NO va acá: necesita sesión. Recuperarla (US-06) sí: quien la olvidó no tiene sesión.
     private static final RequestMatcher RUTAS_PUBLICAS = new OrRequestMatcher(
-        RUTA.matcher("/api/ping"),
-        RUTA.matcher("/api/health"),
         RUTA.matcher("/v3/api-docs/**"),
         RUTA.matcher("/swagger-ui/**"),
         RUTA.matcher("/swagger-ui.html"),

@@ -105,10 +105,11 @@ class MovimientoControllerPermisosTest {
         sesionCon("OPERADOR");
         when(usuarioActual.barrioId()).thenReturn(1L);
 
-        List<EntidadFiltroResponse> entidades = List.of(new EntidadFiltroResponse(10L, "Limpiezas S.A.", "EMPRESA"));
-        when(service.listarEntidadesFiltro(1L)).thenReturn(entidades);
+        PageResponse<EntidadFiltroResponse> entidades = new PageResponse<>(
+            List.of(new EntidadFiltroResponse(10L, "Limpiezas S.A.", "EMPRESA")), 0, 20, 1, 1);
+        when(service.listarEntidadesFiltro(eq(1L), eq("limp"), eq(null), any(Pageable.class))).thenReturn(entidades);
 
-        assertThat(controller.listarEntidadesFiltro()).isEqualTo(entidades);
+        assertThat(controller.listarEntidadesFiltro("limp", null, PageRequest.of(0, 20))).isEqualTo(entidades);
     }
 
     @Test
@@ -123,7 +124,7 @@ class MovimientoControllerPermisosTest {
             .hasFieldOrPropertyWithValue("code", "SIN_BARRIO")
             .hasFieldOrPropertyWithValue("status", HttpStatus.FORBIDDEN);
 
-        assertThatThrownBy(() -> controller.listarEntidadesFiltro())
+        assertThatThrownBy(() -> controller.listarEntidadesFiltro(null, null, PageRequest.of(0, 20)))
             .isInstanceOf(BusinessException.class)
             .hasFieldOrPropertyWithValue("code", "SIN_BARRIO")
             .hasFieldOrPropertyWithValue("status", HttpStatus.FORBIDDEN);
@@ -138,7 +139,7 @@ class MovimientoControllerPermisosTest {
         assertThatThrownBy(() -> controller.consultarHistorial(null, null, null, null, PageRequest.of(0, 10)))
             .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
 
-        assertThatThrownBy(() -> controller.listarEntidadesFiltro())
+        assertThatThrownBy(() -> controller.listarEntidadesFiltro(null, null, PageRequest.of(0, 20)))
             .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
 
         verifyNoInteractions(service);
@@ -153,7 +154,7 @@ class MovimientoControllerPermisosTest {
         assertThatThrownBy(() -> controller.consultarHistorial(null, null, null, null, PageRequest.of(0, 10)))
             .isInstanceOf(AccessDeniedException.class);
 
-        assertThatThrownBy(() -> controller.listarEntidadesFiltro())
+        assertThatThrownBy(() -> controller.listarEntidadesFiltro(null, null, PageRequest.of(0, 20)))
             .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(service);

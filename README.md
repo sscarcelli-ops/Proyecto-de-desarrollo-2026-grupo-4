@@ -127,7 +127,7 @@ cd backend
 ```
 
 Al arrancar, Flyway aplica los scripts de `src/main/resources/db/migration` y Hibernate valida
-las entidades contra las tablas (`ddl-auto: validate`). Prueba rápida: `GET http://localhost:8080/api/ping`.
+las entidades contra las tablas (`ddl-auto: validate`). Prueba rápida: abrir Swagger (abajo) y ver que carga la lista de endpoints.
 
 Contrato de la API (Swagger, solo en `dev`): http://localhost:8080/swagger-ui.html
 
@@ -339,7 +339,7 @@ La carpeta `postman/` tiene la colección `accesos.postman_collection.json`, el 
 4. Correr la colección entera con **Run collection**, en orden. La carpeta "1. Inicio de sesión" guarda el token de
    cada rol y las siguientes lo usan.
 
-- Son 124 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
+- Son 128 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
   listados con búsqueda y filtros, y los errores
   esperados: sin sesión (401), rol equivocado (403), datos inválidos (400), reglas de negocio (422 con su `code`)
   y token usado después de cerrar sesión.
