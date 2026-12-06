@@ -3,6 +3,7 @@ package ar.edu.grupo4.accesos.barrio;
 import ar.edu.grupo4.accesos.common.validacion.FormatoNombre;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorListadoResponse;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorModificarRequest;
+import ar.edu.grupo4.accesos.barrio.dto.OperadorPasswordRequest;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorResponse;
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
@@ -66,6 +67,22 @@ public class OperadorService {
         Operador guardado = operadorRepository.save(operador);
         log.info("Operador {} modificado", id);
         return OperadorResponse.from(guardado, emailDe(id));
+    }
+
+    /**
+     * US-17 (RF-07): el Administrador define una contraseña nueva para un Operador, sin pedir la anterior. La
+     * contraseña ya llegó validada por la política (US-44, @PasswordSegura en el DTO). Sube la versión de sesión: la
+     * contraseña vieja deja de servir y las sesiones abiertas del Operador se cierran (CA-2). Su email, su barrio y
+     * sus datos no cambian.
+     */
+    @Transactional
+    public void cambiarPassword(Long id, OperadorPasswordRequest request) {
+        // El id es el de la cuenta: solo se acepta si pertenece a un Operador (no a otro rol)
+        if (!operadorRepository.existsById(id)) {
+            throw new NotFoundException();
+        }
+        usuarioService.restablecerPassword(id, request.password());
+        log.info("Contraseña del Operador {} cambiada por el Administrador", id);
     }
 
     // El id del Operador es el de su cuenta (usuario): de ahí sale el email

@@ -34,6 +34,7 @@ import { TrabajadorEditarPage } from '../features/trabajadores/pages/TrabajadorE
 import { OperadorNuevoPage } from '../features/operadores/pages/OperadorNuevoPage';
 import { OperadoresPage } from '../features/operadores/pages/OperadoresPage';
 import { OperadorEditarPage } from '../features/operadores/pages/OperadorEditarPage';
+import { OperadorPasswordPage } from '../features/operadores/pages/OperadorPasswordPage';
 import { GuardiasPage } from '../features/guardias/pages/GuardiasPage';
 import { GuardiaNuevoPage } from '../features/guardias/pages/GuardiaNuevoPage';
 import { GuardiaEditarPage } from '../features/guardias/pages/GuardiaEditarPage';
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
                   { path: PATHS.operadores, element: <OperadoresPage /> },
                   { path: PATHS.operadorNuevo, element: <OperadorNuevoPage /> },
                   { path: PATHS.operadorEditar, element: <OperadorEditarPage /> },
+                  { path: PATHS.operadorPassword, element: <OperadorPasswordPage /> },
                 ],
               },
               // US-30, US-31 (Empresa) y US-46 (Monotributista): reportes propios, misma pantalla para los dos

@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operadores/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiarPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/monotributista/perfil": {
         parameters: {
             query?: never;
@@ -579,7 +595,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cambiarPassword"];
+        post: operations["cambiarPassword_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1016,6 +1032,9 @@ export interface components {
             apellido: string;
             email: string;
             telefono: string;
+        };
+        OperadorPasswordRequest: {
+            password?: string;
         };
         MonotributistaPerfilModificarRequest: {
             nombre: string;
@@ -1552,6 +1571,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["OperadorResponse"];
                 };
+            };
+        };
+    };
+    cambiarPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperadorPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2567,7 +2610,7 @@ export interface operations {
             };
         };
     };
-    cambiarPassword: {
+    cambiarPassword_1: {
         parameters: {
             query?: never;
             header?: never;

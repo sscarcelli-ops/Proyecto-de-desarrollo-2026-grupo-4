@@ -2,6 +2,7 @@ package ar.edu.grupo4.accesos.barrio;
 
 import ar.edu.grupo4.accesos.barrio.dto.OperadorListadoResponse;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorModificarRequest;
+import ar.edu.grupo4.accesos.barrio.dto.OperadorPasswordRequest;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorRequest;
 import ar.edu.grupo4.accesos.barrio.dto.OperadorResponse;
 import ar.edu.grupo4.accesos.common.paging.OrdenPermitido;
@@ -68,5 +69,12 @@ public class OperadorController {
     @PutMapping("/{id}")
     public OperadorResponse modificar(@PathVariable Long id, @Valid @RequestBody OperadorModificarRequest request) {
         return operadorService.modificar(id, request);
+    }
+
+    // US-17: el Administrador define una contraseña nueva para un Operador (RF-07, RNF-09). Sin cuerpo en la respuesta.
+    @PutMapping("/{id}/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cambiarPassword(@PathVariable Long id, @Valid @RequestBody OperadorPasswordRequest request) {
+        operadorService.cambiarPassword(id, request);
     }
 }

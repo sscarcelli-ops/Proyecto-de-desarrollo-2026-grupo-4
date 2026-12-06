@@ -27,7 +27,7 @@ const OPCIONES_ESTADO: { value: EstadoOperador | 'TODOS'; label: string }[] = [
 // Página, búsqueda y estado van en la dirección (?pagina=2&q=olga&estado=OCUPADO): al recargar el listado sigue igual.
 // El buscador busca solo, 300 ms después de la última tecla (o al instante con Enter), igual que los demás listados;
 // el filtro por estado cambia al instante.
-// Las acciones por fila van en el menú "⋯": "Editar" (US-16). "Cambiar contraseña" (US-17) se suma cuando exista.
+// Las acciones por fila van en el menú "⋯": "Editar" (US-16) y "Cambiar contraseña" (US-17).
 export function OperadoresPage() {
   const navigate = useNavigate();
   const url = useParametrosUrl();
@@ -49,11 +49,16 @@ export function OperadoresPage() {
 
   const hayFiltros = busqueda !== '' || estado !== undefined;
 
-  // US-16: menú "⋯" de cada fila
+  // US-16 y US-17: menú "⋯" de cada fila
   const menu = (operador: OperadorListado): MenuProps => ({
-    items: [{ key: 'editar', label: 'Editar' }],
+    items: [
+      { key: 'editar', label: 'Editar' },
+      { key: 'password', label: 'Cambiar contraseña' },
+    ],
     onClick: ({ key }) => {
-      if (key === 'editar') navigate(generatePath(PATHS.operadorEditar, { id: String(operador.id) }));
+      const id = String(operador.id);
+      if (key === 'editar') navigate(generatePath(PATHS.operadorEditar, { id }));
+      if (key === 'password') navigate(generatePath(PATHS.operadorPassword, { id }));
     },
   });
 

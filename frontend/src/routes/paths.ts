@@ -21,6 +21,7 @@ export const PATHS = {
   operadores: '/operadores', // US-15 (Admin: listado de Operadores)
   operadorNuevo: '/operadores/nuevo', // US-13
   operadorEditar: '/operadores/:id/editar', // US-16
+  operadorPassword: '/operadores/:id/contrasena', // US-17
   empresasBarrio: '/barrio/empresas', // US-33, US-34 (Operador: Empresas y Monotributistas del barrio)
   guardias: '/guardias', // US-32 (Operador)
   guardiaNuevo: '/guardias/nuevo', // US-32

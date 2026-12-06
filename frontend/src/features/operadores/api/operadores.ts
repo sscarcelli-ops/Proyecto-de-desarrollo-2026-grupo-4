@@ -9,6 +9,7 @@ import type { PageResponse } from '../../../shared/types/page';
 export type Operador = ApiSchema<'OperadorResponse'>;
 export type OperadorRequest = ApiSchema<'OperadorRequest'>;
 export type OperadorModificarRequest = ApiSchema<'OperadorModificarRequest'>;
+export type OperadorPasswordRequest = ApiSchema<'OperadorPasswordRequest'>;
 
 export const operadoresKeys = {
   all: ['operadores'] as const,
@@ -47,6 +48,16 @@ export function useModificarOperador(id: string) {
     mutationFn: async (body: OperadorModificarRequest) => (await httpClient.put<Operador>(`/operadores/${id}`, body)).data,
     // operadoresKeys.all es prefijo: refresca el listado (US-15), los disponibles (US-45) y este detalle
     onSuccess: () => queryClient.invalidateQueries({ queryKey: operadoresKeys.all }),
+  });
+}
+
+// US-17: el Administrador define una contraseña nueva para un Operador (RF-07). El backend la valida con la política
+// de contraseñas (US-44), cierra las sesiones del Operador y responde 204 sin cuerpo.
+export function useCambiarPasswordOperador(id: string) {
+  return useMutation({
+    mutationFn: async (body: OperadorPasswordRequest) => {
+      await httpClient.put(`/operadores/${id}/password`, body);
+    },
   });
 }
 
