@@ -5364,7 +5364,7 @@
     },
     {
       "name": "9. Guardia - Garita",
-      "description": "Control de acceso en la garita: buscar por DNI, verificar, registrar ingreso y egreso.",
+      "description": "Control de acceso en la garita: buscar por DNI, ver la foto del vínculo, verificar, registrar ingreso y egreso.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -5388,6 +5388,7 @@
                   "",
                   "const r = pm.response.json();",
                   "pm.test(\"Encuentra a Ana Vigente\", () => pm.expect(r.apellido).to.eql(\"Vigente\"));",
+                  "pm.test(\"Cada vínculo informa si tiene foto: el de Ana no tiene\", () => pm.expect(r.vinculosBusqueda[0].tieneFoto).to.eql(false));",
                   "pm.collectionVariables.set(\"trabajadorGaritaId\", r.vinculosBusqueda[0].trabajadorId);"
                 ]
               }
@@ -5447,6 +5448,131 @@
                 {
                   "key": "dni",
                   "value": "99999999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar DNI con foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "const v = pm.response.json().vinculosBusqueda[0];",
+                  "pm.test(\"El vínculo trae nombre, apellido y foto\", () => {",
+                  "    pm.expect(v.nombre).to.eql(\"Luis\");",
+                  "    pm.expect(v.apellido).to.eql(\"Habilitado\");",
+                  "    pm.expect(v.tieneFoto).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set(\"trabajadorFotoId\", v.trabajadorId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garita/buscar?dni=30444555",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garita",
+                "buscar"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30444555"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Foto del vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Es una imagen\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garita/foto?dni=30444555&trabajadorId={{trabajadorFotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garita",
+                "foto"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30444555"
+                },
+                {
+                  "key": "trabajadorId",
+                  "value": "{{trabajadorFotoId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Foto con un DNI que no es del vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404: sin el DNI correcto no se ve la foto\", () => pm.response.to.have.status(404));",
+                  "",
+                  "pm.test(\"Código de error NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garita/foto?dni=30777888&trabajadorId={{trabajadorFotoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garita",
+                "foto"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30777888"
+                },
+                {
+                  "key": "trabajadorId",
+                  "value": "{{trabajadorFotoId}}"
                 }
               ]
             }
@@ -5787,6 +5913,10 @@
     },
     {
       "key": "trabajadorGaritaId",
+      "value": ""
+    },
+    {
+      "key": "trabajadorFotoId",
       "value": ""
     },
     {

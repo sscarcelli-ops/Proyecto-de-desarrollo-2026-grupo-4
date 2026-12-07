@@ -27,6 +27,7 @@ import {
   useVerificarAcceso,
   useRegistrarIngreso,
   useRegistrarEgreso,
+  useFotoVinculo,
   type BusquedaDniResponse,
   type VinculoResultado,
 } from '../api/garitaApi';
@@ -147,36 +148,48 @@ function GaritaTitulo({ marginBottom = 28 }: { marginBottom?: number }) {
   );
 }
 
-/** Ficha con Avatar, Nombre, DNI, Empresa y aviso si no tiene foto */
+/**
+ * Ficha con la foto, el nombre, el DNI, la Empresa y un aviso si no hay foto.
+ * Cada Empresa o Monotributista carga sus propios datos del trabajador, así que la ficha muestra los del
+ * vínculo que corresponde a la pantalla (el elegido, o el del ingreso activo) y no los mezcla (US-37 CA-3).
+ */
 function FichaTrabajador({
-  trabajador,
+  dni,
+  vinculo,
   nombreVinculo,
   marginBottom = 24,
 }: {
-  trabajador: BusquedaDniResponse;
+  dni: string;
+  vinculo: VinculoResultado | undefined;
   nombreVinculo?: string;
   marginBottom?: number;
 }) {
+  const foto = useFotoVinculo(dni, vinculo);
+  const sinFoto = !vinculo?.tieneFoto || foto.error;
   return (
     <Flex gap={16} align="center" style={{ marginBottom }}>
       <Avatar
-        size={60}
+        // Grande para que el Guardia compare la cara con la persona. El tamaño es el mismo con o sin foto:
+        // si cambiara al elegir otro vínculo, la lista de vínculos se correría debajo del mouse
+        size={88}
+        src={foto.url}
+        alt={foto.url ? `Foto de ${vinculo?.nombre} ${vinculo?.apellido}` : undefined}
         icon={<UserOutlined />}
         style={{ backgroundColor: palette.primary, flexShrink: 0 }}
       />
       <Flex vertical>
         <Title level={4} style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>
-          {trabajador.nombre} {trabajador.apellido}
+          {vinculo?.nombre} {vinculo?.apellido}
         </Title>
         <Text style={{ fontSize: 15, color: palette.textSecondary }}>
-          DNI: {trabajador.dni}
+          DNI: {dni}
         </Text>
         {nombreVinculo && (
           <Text strong style={{ fontSize: 14, color: palette.textSecondary, marginTop: 2 }}>
             {nombreVinculo}
           </Text>
         )}
-        {!trabajador.tieneFoto && (
+        {sinFoto && (
           <Tag
             color="warning"
             icon={<ExclamationCircleOutlined />}
@@ -447,7 +460,11 @@ export function GaritaPage() {
             <GaritaCard>
               <GaritaTitulo />
 
-              <FichaTrabajador trabajador={trabajador} marginBottom={20} />
+              <FichaTrabajador
+                dni={trabajador.dni}
+                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
+                marginBottom={20}
+              />
 
               <Paragraph style={{ fontSize: 14, color: palette.textSecondary, marginBottom: 18, marginTop: 25 }}>
                 El trabajador tiene más de un vínculo registrado.
@@ -520,7 +537,12 @@ export function GaritaPage() {
               <GaritaTitulo />
 
               <FichaTrabajador
-                trabajador={trabajador}
+                dni={trabajador.dni}
+                vinculo={
+                  trabajador.vinculosBusqueda.find(
+                    (v) => v.trabajadorId === trabajador.ingresoActivo?.trabajadorId,
+                  ) ?? trabajador.vinculosBusqueda[0]
+                }
                 nombreVinculo={trabajador.ingresoActivo.nombreVinculo}
                 marginBottom={28}
               />
@@ -580,7 +602,8 @@ export function GaritaPage() {
               <GaritaTitulo />
 
               <FichaTrabajador
-                trabajador={trabajador}
+                dni={trabajador.dni}
+                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
                 nombreVinculo={vinculoSeleccionado?.nombreVinculo}
                 marginBottom={28}
               />
@@ -632,7 +655,8 @@ export function GaritaPage() {
               <GaritaTitulo />
 
               <FichaTrabajador
-                trabajador={trabajador}
+                dni={trabajador.dni}
+                vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
                 nombreVinculo={vinculoSeleccionado?.nombreVinculo}
                 marginBottom={24}
               />

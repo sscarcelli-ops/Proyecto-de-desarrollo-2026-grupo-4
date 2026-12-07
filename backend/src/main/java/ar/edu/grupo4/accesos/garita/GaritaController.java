@@ -13,6 +13,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Todos requieren rol GUARDIA.
  *
  * - GET  /api/garita/buscar?dni=30111222   Buscar trabajador por DNI
+ * - GET  /api/garita/foto?dni=...&trabajadorId=...   Foto del vínculo elegido
  * - POST /api/garita/verificar             Verificar acceso antes de ingresar
  * - POST /api/garita/ingreso               Registrar ingreso
  * - POST /api/garita/egreso                Registrar egreso
@@ -61,6 +66,27 @@ public class GaritaController {
             String dni) {
 
         return garitaService.buscarPorDni(dni);
+    }
+
+    /**
+     * GET /api/garita/foto?dni=30111222&trabajadorId=10
+     * Devuelve la foto que cargó el vínculo elegido. Pide el DNI además del id para que solo se vea la foto
+     * de un trabajador cuyo DNI el Guardia ya buscó; si no coinciden o no hay foto responde 404.
+     */
+    @GetMapping("/foto")
+    @Operation(summary = "Descargar la foto de un vínculo del trabajador buscado")
+    public ResponseEntity<Resource> foto(
+            @RequestParam
+            @NotBlank(message = "El DNI es obligatorio")
+            @Size(max = 10, message = "El DNI no puede superar los 10 caracteres")
+            @Pattern(regexp = "^\\d+$", message = "El DNI debe contener solo números")
+            String dni,
+            @RequestParam Long trabajadorId) {
+
+        Resource recurso = garitaService.descargarFoto(dni, trabajadorId);
+        return ResponseEntity.ok()
+                .contentType(MediaTypeFactory.getMediaType(recurso).orElse(MediaType.IMAGE_JPEG))
+                .body(recurso);
     }
 
     // ──────────────────────────────────────────────────────────────────
