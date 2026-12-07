@@ -1,6 +1,7 @@
 package ar.edu.grupo4.accesos.barrio;
 
 import ar.edu.grupo4.accesos.barrio.dto.OperadorListadoResponse;
+import ar.edu.grupo4.accesos.barrio.dto.OperadorPasswordRequest;
 import ar.edu.grupo4.accesos.common.paging.PageResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -84,6 +86,17 @@ class OperadorControllerPermisosTest {
     }
 
     @Test
+    @DisplayName("US-17: el Administrador puede cambiar la contraseña de un Operador")
+    void adminPuedeCambiarLaPassword() {
+        sesionCon("ADMIN");
+        var request = new OperadorPasswordRequest("Nueva1234");
+
+        controller.cambiarPassword(7L, request);
+
+        verify(service).cambiarPassword(7L, request);
+    }
+
+    @Test
     @DisplayName("US-15: no se puede ordenar el listado por un campo cualquiera (?sort=)")
     void ordenPorCampoCualquieraSeRechaza() {
         sesionCon("ADMIN");
@@ -95,7 +108,7 @@ class OperadorControllerPermisosTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"OPERADOR", "GUARDIA", "EMPRESA", "MONOTRIBUTISTA"})
-    @DisplayName("US-15 y US-16: otro rol recibe 403 al listar, crear, ver o modificar un Operador, y no llega al Service")
+    @DisplayName("US-15, US-16 y US-17: otro rol recibe 403 al listar, crear, ver, modificar o cambiar la contraseña de un Operador, y no llega al Service")
     void otroRolRecibe403(String rol) {
         sesionCon(rol);
 
@@ -103,6 +116,7 @@ class OperadorControllerPermisosTest {
         assertThatThrownBy(() -> controller.crear(null)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.obtener(1L)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.modificar(1L, null)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.cambiarPassword(1L, null)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(service);
     }
 }
