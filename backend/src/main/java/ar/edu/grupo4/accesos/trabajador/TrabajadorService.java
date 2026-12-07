@@ -51,7 +51,7 @@ public class TrabajadorService {
 
     /**
      * Registra un nuevo trabajador para el perfil del usuario autenticado.
-     * En S1 solo se registran nombre, apellido y DNI (sin archivos).
+     * El alta registra solo nombre, apellido y DNI; la foto y los documentos se suben después (US-28).
      *
      * Reglas:
      * - El DNI no puede estar duplicado dentro del mismo perfil (RN-11).
@@ -208,7 +208,7 @@ public class TrabajadorService {
 
     /**
      * Modifica nombre y/o apellido de un trabajador existente.
-     * Foto y documentación se modifican por separado (US-28, S2).
+     * Foto y documentación se modifican por separado (US-28).
      */
     @Transactional
     public TrabajadorResponse editar(Long trabajadorId, TrabajadorEditarRequest request) {

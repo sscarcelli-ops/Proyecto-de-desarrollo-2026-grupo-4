@@ -12,7 +12,7 @@ import java.util.Set;
  * entidad, incluidos los de entidades relacionadas: ?sort=usuario.passwordHash ordenaría por el hash de la
  * contraseña (y deja deducir información de él), y un atributo que no existe da un error 500.
  *
- * <pre>trabajadorService.listar(OrdenPermitido.validar(pageable, Set.of("nombre", "apellido", "dni")));</pre>
+ *     trabajadorService.listar(OrdenPermitido.validar(pageable, Set.of("nombre", "apellido", "dni")));
  */
 public final class OrdenPermitido {
 

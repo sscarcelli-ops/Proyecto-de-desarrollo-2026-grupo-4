@@ -89,7 +89,7 @@ export function EstadoSolicitudPage() {
         )}
       </Flex>
 
-      {/* "Cambiar contraseña" y "Cerrar sesión" juntos, como en el registro (acuerdo del grupo del 6/11).
+      {/* "Cambiar contraseña" y "Cerrar sesión" juntos, como en el registro.
           Cambiar la contraseña también sin rol aprobado (RF-22, US-07) */}
       <Flex
         gap={8}

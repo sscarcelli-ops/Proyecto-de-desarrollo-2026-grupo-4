@@ -32,7 +32,7 @@ export interface paths {
         get?: never;
         /** Corregir y reenviar la solicitud rechazada */
         put: operations["reenviar"];
-        /** Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 2) */
+        /** Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 3) */
         post: operations["solicitar"];
         delete?: never;
         options?: never;
@@ -536,7 +536,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrarse (paso 1: crea la cuenta e inicia sesión) */
+        /** Registrarse (pasos 1 y 2: crea la cuenta e inicia sesión) */
         post: operations["registrar"];
         delete?: never;
         options?: never;

@@ -37,18 +37,18 @@ import java.util.Set;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-@Tag(name = "Empresas y Monotributistas", description = "Solicitud de perfil (registro paso 2) y su revisión por el Administrador")
+@Tag(name = "Empresas y Monotributistas", description = "Solicitud de perfil (registro paso 3) y su revisión por el Administrador")
 public class PerfilController {
 
     private final PerfilService perfilService;
 
     /**
-     * US-03: Paso 2 del registro. Declarar perfil fiscal de Empresa o Monotributista.
-     * Requiere sesión activa (JWT del paso 1 de US-02).
+     * US-03: paso 3 del registro. Declarar perfil fiscal de Empresa o Monotributista.
+     * Requiere sesión activa (el JWT que entrega la creación de la cuenta, US-02).
      */
     @PostMapping(value = "/perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 2)")
+    @Operation(summary = "Enviar la solicitud de perfil de Empresa o Monotributista (registro paso 3)")
     public PerfilResponse solicitar(
         @AuthenticationPrincipal Jwt jwt,
         @Valid @ModelAttribute SolicitarPerfilRequest request

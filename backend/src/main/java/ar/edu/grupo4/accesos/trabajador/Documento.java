@@ -16,7 +16,8 @@ import java.time.LocalDate;
  * El cálculo se hace en tiempo real al consultar, no se persiste (RNF-04).
  *
  * Cada trabajador tiene como máximo un documento por tipo (UNIQUE trabajador_id + tipo).
- * Renovar un documento reemplaza el archivo anterior sin historial (decisiones técnicas §3.9).
+ * Renovar un documento reemplaza el archivo y el vencimiento anteriores, sin guardar historial: el control de
+ * acceso solo usa la póliza vigente.
  */
 @Entity
 @Table(name = "documento")

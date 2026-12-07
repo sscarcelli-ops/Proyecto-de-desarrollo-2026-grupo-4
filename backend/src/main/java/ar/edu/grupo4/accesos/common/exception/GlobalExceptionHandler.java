@@ -34,17 +34,15 @@ import java.util.List;
 /**
  * Formato único de error de toda la API (RFC 9457, application/problem+json):
  *
- * <pre>
- * {
- *   "status": 400,
- *   "title": "Bad Request",
- *   "detail": "Hay datos inválidos en la solicitud.",   // mensaje para mostrar al usuario
- *   "instance": "/api/barrios",
- *   "code": "VALIDATION_ERROR",                        // código estable para el frontend
- *   "timestamp": "2026-10-22T22:30:00Z",
- *   "errors": [ { "field": "nombre", "message": "no debe estar vacío" } ]   // solo en validaciones
- * }
- * </pre>
+ *     {
+ *       "status": 400,
+ *       "title": "Bad Request",
+ *       "detail": "Hay datos inválidos en la solicitud.",   // mensaje para mostrar al usuario
+ *       "instance": "/api/barrios",
+ *       "code": "VALIDATION_ERROR",                        // código estable para el frontend
+ *       "timestamp": "2026-10-22T22:30:00Z",
+ *       "errors": [ { "field": "nombre", "message": "no debe estar vacío" } ]   // solo en validaciones
+ *     }
  *
  * Los Services lanzan {@link BusinessException} / {@link NotFoundException}; nunca arman respuestas de error.
  */

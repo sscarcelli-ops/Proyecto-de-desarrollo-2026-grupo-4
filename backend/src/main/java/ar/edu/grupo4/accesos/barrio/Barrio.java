@@ -34,7 +34,8 @@ public class Barrio {
     @Column(nullable = false, length = 10)
     private EstadoBarrio estado = EstadoBarrio.INACTIVO;
 
-    // Se pasa a @ManyToOne cuando exista la entidad Operador (US-13 / US-45).
+    // El Operador a cargo, por el id de su cuenta (null = sin Operador, RN-10). Se guarda el id y no una relación
+    // @ManyToOne: las consultas solo necesitan saber cuál es o si falta, sin cargar el Operador con cada barrio.
     @Column(name = "operador_id")
     private Long operadorId;
 

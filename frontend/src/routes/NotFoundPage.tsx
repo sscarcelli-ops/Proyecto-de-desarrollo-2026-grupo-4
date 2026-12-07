@@ -2,6 +2,10 @@ import { Button, Result } from 'antd';
 import { Link } from 'react-router';
 import { PATHS } from './paths';
 
+/**
+ * Dirección que no existe en la app. "Volver al inicio" lleva al login, que con una sesión abierta redirige
+ * a la pantalla del rol (guards.tsx).
+ */
 export function NotFoundPage() {
   return (
     <Result

@@ -17,14 +17,13 @@ import java.util.Optional;
 
 /**
  * US-06: recuperar la contraseña con un enlace temporal y de un solo uso enviado al email registrado (RF-26).
- * <ul>
- *   <li>Pedir el enlace responde siempre igual, exista o no el email (CA-2): no revela qué cuentas existen.</li>
- *   <li>El enlace lleva un código al azar de 256 bits; en la base se guarda solo su hash (tabla token, como la
- *       activación de US-01). Vence a los RECUPERO_VIGENCIA_MINUTOS y pedir otro vence el anterior.</li>
- *   <li>Usarlo define la contraseña nueva (política de US-44), lo consume y cierra las sesiones abiertas.</li>
- *   <li>No mira el estado de la cuenta: un Guardia deshabilitado cambia su contraseña pero sigue sin poder iniciar
- *       sesión, porque eso lo controla el login (CA-5).</li>
- * </ul>
+ *
+ * - Pedir el enlace responde siempre igual, exista o no el email (CA-2): no revela qué cuentas existen.
+ * - El enlace lleva un código al azar de 256 bits; en la base se guarda solo su hash (tabla token, como la
+ *   activación de US-01). Vence a los RECUPERO_VIGENCIA_MINUTOS y pedir otro vence el anterior.
+ * - Usarlo define la contraseña nueva (política de US-44), lo consume y cierra las sesiones abiertas.
+ * - No mira el estado de la cuenta: un Guardia deshabilitado cambia su contraseña pero sigue sin poder iniciar
+ *   sesión, porque eso lo controla el login (CA-5).
  */
 @Service
 @Slf4j

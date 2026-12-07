@@ -9,12 +9,11 @@ import java.util.function.Function;
  * Respuesta estándar de todos los listados paginados (RNF-08). Nunca se devuelve un Page de Spring
  * directamente: su JSON no es estable entre versiones.
  *
- * <pre>
- * &#64;GetMapping
- * public PageResponse&lt;BarrioResponse&gt; listar(Pageable pageable) {
- *     return PageResponse.from(barrioRepository.findAll(pageable), BarrioResponse::from);
- * }
- * </pre>
+ * Ejemplo, en un método de Controller marcado con @GetMapping:
+ *
+ *     public PageResponse<BarrioResponse> listar(Pageable pageable) {
+ *         return PageResponse.from(barrioRepository.findAll(pageable), BarrioResponse::from);
+ *     }
  *
  * @param page número de página, empezando en 0 (igual que el parámetro ?page= de Pageable)
  */

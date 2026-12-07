@@ -3,7 +3,9 @@ package ar.edu.grupo4.accesos.common.validacion;
 /**
  * Formato del nombre y el apellido de una persona (Operador, Guardia, trabajador, Monotributista), el mismo en todos
  * los DTO que los reciben:
- * <pre>&#64;Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)</pre>
+ *
+ *     String nombre;  // con @Pattern(regexp = FormatoNombre.REGEX, message = FormatoNombre.MENSAJE)
+ *
  * Letras de cualquier idioma (con acentos, diéresis y ñ), espacios, apóstrofe, punto y guion, con al menos una letra
  * (ej. "María José", "O'Connor", "Pérez-Gil"). Vacío pasa: lo controla @NotBlank cuando es obligatorio. El largo lo
  * controla @Size. El frontend usa la misma regla (shared/lib/nombre.ts).
