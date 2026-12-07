@@ -184,7 +184,7 @@ aparte, para que cada listado tenga 2 o 3 páginas y haya egresos automáticos c
 | `operador@seed.test` | Guardias (13), Empresas del barrio y el historial de *Los Álamos* con varias páginas; egresos automáticos **por suspensión** (botón "+" en Motivo) |
 | `empresa.demo@seed.test` | 28 trabajadores (vigentes, vencidos, sin documentación y bajas) e historial con varias páginas; egresos automáticos **por desactivación** de *Barrio El Molino* |
 | `mono.demo@seed.test` | Historial propio con varias páginas (Monotributista) |
-| `guardia@seed.test` | DNI `42000101` (Claudio Vera): 5 vínculos, cada uno con un resultado distinto (ver tabla de Garita) |
+| `guardia@seed.test` | DNI `42000101` (Claudio Vera): 5 vínculos, cada uno con un resultado distinto (ver "Datos para la garita") |
 
 Volver de Editar a un listado mantiene la página y los filtros: en `empresa.demo`, ir a la página 2 de Trabajadores,
 editar uno y tocar "Descartar cambios".
@@ -192,24 +192,21 @@ editar uno y tocar "Descartar cambios".
 Para agregar datos: un archivo nuevo y fechado por US (`V<fecha>__seed_<tema>.sql`), sin `id` escritos a mano
 (son `GENERATED ALWAYS`): las relaciones se arman buscando por email, CUIT o DNI. Ver el seed base como ejemplo.
 
-### 📋 Datos de Prueba de Garita (Seed Oficial - Barrio Los Álamos)
+#### Datos para la garita
 
-**Usuario Guardia de prueba:**
-- **Email:** `guardia@seed.test`
-- **Contraseña:** `Prueba123` (la misma de todos los usuarios de prueba)
-- **Barrio:** Barrio Los Álamos (ID: 1)
+Con `guardia@seed.test` (Guardia de *Barrio Los Álamos*), un DNI por caso:
 
-| DNI | Nombre y Apellido | Vínculo / Empresa | Documentación | Estado Inicial | Caso de prueba que cubre |
+| DNI | Trabajador | Vínculo | Documentación | Estado inicial | Qué muestra |
 |---|---|---|---|---|---|
-| `30444555` | **Luis Habilitado** | Limpiezas del Norte S.A. | ART y Seguro vigentes (nov 2027) | Habilitado (Afuera) | **Ingreso exitoso (US-39 Caso 1)** y concurrencia. Pantalla verde `ACCESO HABILITADO`. |
-| `30111222` | **Juan Pérez** | 1. Limpiezas del Norte S.A.<br>2. Juan Pérez (Monotributista) | ART y Seguro vigentes | Con ingreso activo (Adentro) | **Egreso exitoso (US-40 Caso 1)** y bloqueo por doble ingreso activo (US-39 Caso 3). Pantalla amarilla directa `REGISTRAR EGRESO`. |
-| `30333444` | **Carlos Vencido** | Limpiezas del Norte S.A. | ART vencida (expiró hace 10 días) | Inhabilitado | **Rechazo por documentación vencida (US-39 Caso 2)**. Pantalla roja: *"documentación vencida (ART)"*. |
-| `30777888` | **Ana Vigente** | Limpiezas del Norte S.A. | ART y Seguro vigentes | Habilitada (Sin foto) | **Múltiples ingresos en el día (US-39 Caso 4)** y aviso de **DNI físico por falta de foto (US-39 Caso 6)**. |
-| `30555666` | **Marta Pendiente** | Limpiezas del Norte S.A. | Sin documentación | Inhabilitada | **Rechazo por falta de papeles (US-38)**. Pantalla roja: *"documentación pendiente de carga"*. |
-| `30999000` | **Bruno Baja** | Limpiezas del Norte S.A. | Documentos vigentes | Dado de baja en vínculo | **Rechazo por trabajador dado de baja (US-38)**. Pantalla roja: *"baja en ese vínculo"*. |
-| `32555661` | **Sergio Suspendido** | Sergio Suspendido (Monotributista) | Documentos vigentes | Perfil Suspendido | **Rechazo por empleador suspendido (US-38)**. Pantalla roja: *"Monotributista suspendido"*. |
-| `31222333` | **Sofía Sur** | Jardines del Sur S.R.L. | Documentos vigentes | Pertenece a Los Robles | **Rechazo por aislamiento de barrios (US-38 / US-42)**. Pantalla roja: *"no habilitada en el barrio"*. |
-| `42000101` | **Claudio Vera** | 1. Claudio Vera (Monotributista)<br>2. Mantenimiento Integral S.R.L.<br>3. Jardines del Oeste S.A.<br>4. Piletas y Riego S.R.L.<br>5. Construcciones Delta S.A. | Vigente, salvo la ART en Jardines del Oeste | 5 vínculos (Afuera) | **Elegir vínculo**: ingresa por 1 y 2; rechazado por *documentación vencida (ART)* en 3, *baja en ese vínculo* en 4 y *no habilitada en el barrio* en 5. Después de un ingreso, registrar el egreso. |
+| `30444555` | Luis Habilitado | Limpiezas del Norte S.A. | ART y Seguro vigentes (nov 2027) | Afuera | Ingreso habilitado (US-39), con su foto en la ficha (US-37). Sirve también para probar la concurrencia. |
+| `30111222` | Juan Pérez | Limpiezas del Norte S.A. y Juan Pérez (Monotributista) | ART y Seguro vigentes | Adentro (ingreso abierto) | Pasa directo a "REGISTRAR EGRESO" (US-40) y no permite un segundo ingreso (US-39). |
+| `30333444` | Carlos Vencido | Limpiezas del Norte S.A. | ART vencida hace 10 días | Afuera | Rechazo por "documentación vencida (ART)" (US-38). |
+| `30777888` | Ana Vigente | Limpiezas del Norte S.A. | ART y Seguro vigentes | Afuera, sin foto | Varios ingresos en el día (US-39) y el aviso "Sin foto: solicitar DNI físico" (US-37). |
+| `30555666` | Marta Pendiente | Limpiezas del Norte S.A. | Sin documentación | Afuera | Rechazo por "documentación pendiente de carga" (US-38). |
+| `30999000` | Bruno Baja | Limpiezas del Norte S.A. | Vigente | Dado de baja | Rechazo por "baja en ese vínculo" (US-38). |
+| `32555661` | Sergio Suspendido | Sergio Suspendido (Monotributista) | Vigente | Monotributista suspendido | Rechazo por "Monotributista suspendido" (US-38). |
+| `31222333` | Sofía Sur | Jardines del Sur S.R.L. | Vigente | Habilitada solo en *Los Robles* | Rechazo por "no habilitada en el barrio" (US-38 y US-42). |
+| `42000101` | Claudio Vera | 1. Claudio Vera (Monotributista)<br>2. Mantenimiento Integral S.R.L.<br>3. Jardines del Oeste S.A.<br>4. Piletas y Riego S.R.L.<br>5. Construcciones Delta S.A. | Vigente, salvo la ART en Jardines del Oeste | Afuera, 5 vínculos | Elegir el vínculo: ingresa por 1 y 2; rechazado por "documentación vencida (ART)" en 3, "baja en ese vínculo" en 4 y "no habilitada en el barrio" en 5. Después de un ingreso, registrar el egreso. |
 
 ## Autenticación
 
@@ -341,7 +338,7 @@ La carpeta `postman/` tiene la colección `accesos.postman_collection.json`, el 
 4. Correr la colección entera con **Run collection**, en orden. La carpeta "1. Inicio de sesión" guarda el token de
    cada rol y las siguientes lo usan.
 
-- Son 134 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
+- Son 137 pedidos con sus tests: camino feliz de cada rol (Administrador, Operador, Guardia, Empresa, Monotributista),
   listados con búsqueda y filtros, y los errores
   esperados: sin sesión (401), rol equivocado (403), datos inválidos (400), reglas de negocio (422 con su `code`)
   y token usado después de cerrar sesión.
