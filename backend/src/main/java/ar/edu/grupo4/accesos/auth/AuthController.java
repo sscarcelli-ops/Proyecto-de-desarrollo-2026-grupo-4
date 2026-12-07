@@ -38,10 +38,10 @@ public class AuthController {
         return authService.login(request);
     }
 
-    // US-02: Público (SecurityConfig). Registro paso 1, crea usuario e inicia sesión
+    // US-02: Público (SecurityConfig). Registro pasos 1 y 2: crea la cuenta e inicia sesión
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Registrarse (paso 1: crea la cuenta e inicia sesión)")
+    @Operation(summary = "Registrarse (pasos 1 y 2: crea la cuenta e inicia sesión)")
     public LoginResponse registrar(@Valid @RequestBody RegistroRequest request) {
         return authService.registrar(request);
     }

@@ -25,7 +25,7 @@ interface FormValues {
 }
 
 /**
- * US-03: Paso 2 del registro. Declaración de datos fiscales y subida de constancia en PDF.
+ * US-03: paso 3 del registro. Declaración de datos fiscales y subida de constancia en PDF.
  * Cumple RF-08, RN-12 y RNF-10.
  * US-09 (correccion): el mismo formulario, con los datos de la solicitud rechazada, para corregirla y reenviarla
  * (RF-33). Mismas validaciones; el tipo no cambia y la constancia es opcional (sin archivo, queda la anterior).
@@ -68,7 +68,7 @@ export function SolicitarPerfilPage({ correccion = false }: { correccion?: boole
     }
   }, [corrigiendo, perfilExistente, form]);
 
-  // Si vino desde el paso 1 (RegistroPage), tipo puede estar en location.state.tipo o sessionStorage
+  // Si vino desde los pasos 1 y 2 (RegistroPage), tipo puede estar en location.state.tipo o sessionStorage
   const tipoDesdeState = location.state && (location.state as { tipo?: TipoRegistro }).tipo;
   const [tipo, setTipo] = useState<TipoRegistro | null>(() => {
     if (tipoDesdeState === 'EMPRESA' || tipoDesdeState === 'MONOTRIBUTISTA') {

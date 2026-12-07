@@ -58,7 +58,7 @@ public class TrabajadorController {
 
     /**
      * Crea un nuevo trabajador para el perfil del usuario autenticado.
-     * En S1 solo se envían nombre, apellido y DNI (sin archivos).
+     * El alta lleva solo nombre, apellido y DNI; la foto y los documentos se suben después (US-28).
      *
      * @param request datos del trabajador validados por Bean Validation
      * @return el trabajador creado con su estado documental calculado
@@ -121,7 +121,7 @@ public class TrabajadorController {
     /**
      * Modifica nombre y/o apellido de un trabajador existente.
      * El DNI no se puede cambiar una vez registrado (viene así del requerimiento).
-     * La foto y documentos se modifican aparte (US-28, S2).
+     * La foto y los documentos se modifican aparte (US-28).
      */
     @PutMapping("/{id}")
     @Operation(summary = "Modificar nombre y apellido de un trabajador")

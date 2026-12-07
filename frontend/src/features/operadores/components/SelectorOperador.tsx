@@ -19,7 +19,7 @@ interface SelectorOperadorProps {
   onCrearNuevo: () => void;
 }
 
-// Espera después de la última tecla antes de buscar, para no consultar por cada letra (GUIA-DESARROLLO.md §5.2)
+// Espera después de la última tecla antes de buscar, para no consultar por cada letra
 const ESPERA_BUSQUEDA_MS = 300;
 
 // Desplegable de Operadores disponibles con "Crear un nuevo Operador" al final.

@@ -51,7 +51,7 @@ export function TrabajadoresPage() {
   const { message } = App.useApp();
   const navigate = useNavigate();
 
-  // Parámetros sincronizados en la URL (GUIA-DESARROLLO.md §5.2)
+  // Parámetros sincronizados en la URL
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
@@ -60,25 +60,39 @@ export function TrabajadoresPage() {
   const estado = ['VIGENTE', 'VENCIDO', 'PENDIENTE_CARGA'].includes(estadoRaw) ? estadoRaw : undefined;
   const incluirBajas = url.booleano('bajas', false);
 
-  // Buscador con debounce de 300 ms (GUIA-DESARROLLO.md §5.2)
+  // Buscador con espera de 300 ms después de la última tecla (o Enter)
   const [textoBusqueda, setTextoBusqueda] = useState(busqueda);
   const [prevBusqueda, setPrevBusqueda] = useState(busqueda);
   const esperaBusqueda = useRef<number | undefined>(undefined);
 
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
+  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
+  const [enviada, setEnviada] = useState(busqueda);
   if (busqueda !== prevBusqueda) {
     setPrevBusqueda(busqueda);
-    setTextoBusqueda(busqueda);
+    if (busqueda !== enviada) {
+      setEnviada(busqueda);
+      setTextoBusqueda(busqueda);
+    }
   }
+  const buscar = (valor: string) => {
+    const q = valor.trim();
+    setEnviada(q);
+    url.cambiar({ q: q || null, pagina: null });
+  };
 
   useEffect(() => () => window.clearTimeout(esperaBusqueda.current), []);
 
-  const { data, isLoading, isError, error } = useTrabajadores({
+  const { data, isLoading, isPlaceholderData, isError, error } = useTrabajadores({
     page: pagina,
     size: tamano,
     q: busqueda || undefined,
     estadoDocumental: estado,
     incluirBajas,
   });
+  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
+  // si no, quedan a la vista los resultados anteriores sin ningún aviso
+  const buscando = isLoading || isPlaceholderData || textoBusqueda.trim() !== busqueda.trim();
 
   usePaginaValida(url, pagina, data?.totalPages);
 
@@ -260,15 +274,11 @@ export function TrabajadoresPage() {
                   const valor = e.target.value;
                   setTextoBusqueda(valor);
                   window.clearTimeout(esperaBusqueda.current);
-                  esperaBusqueda.current = window.setTimeout(() => {
-                    url.cambiar({ q: valor.trim() || null, pagina: null });
-                  }, 300);
+                  esperaBusqueda.current = window.setTimeout(() => buscar(valor), 300);
                 }}
                 onPressEnter={() => {
                   window.clearTimeout(esperaBusqueda.current);
-                  if (textoBusqueda.trim() !== busqueda.trim()) {
-                    url.cambiar({ q: textoBusqueda.trim() || null, pagina: null });
-                  }
+                  if (textoBusqueda.trim() !== busqueda.trim()) buscar(textoBusqueda);
                 }}
               />
               <Select<string>
@@ -339,7 +349,7 @@ export function TrabajadoresPage() {
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={buscando}
           locale={{
             emptyText: <EstadoVacio error={isError} mensaje={isError
               ? 'No se pudo cargar la nómina de trabajadores debido a un error del servidor.'

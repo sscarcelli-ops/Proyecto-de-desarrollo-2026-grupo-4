@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
  * Violación de una regla de negocio. Se lanza desde los Services; el manejador global
  * la convierte en una respuesta de error estándar (ProblemDetail).
  *
- * <pre>throw new BusinessException("BARRIO_SIN_OPERADOR", "No se puede activar un barrio sin Operador.");</pre>
+ *     throw new BusinessException("BARRIO_SIN_OPERADOR", "No se puede activar un barrio sin Operador.");
  *
  * El mensaje se muestra tal cual al usuario: escribirlo como en las historias de usuario.
  */

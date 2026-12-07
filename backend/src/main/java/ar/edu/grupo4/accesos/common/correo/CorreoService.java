@@ -14,14 +14,13 @@ import org.springframework.util.StringUtils;
 
 /**
  * T-04: envío de correo. El servidor SMTP se configura con variables de entorno (MAIL_HOST, MAIL_PORT, ...):
- * <ul>
- *   <li>Ambientes de prueba en Docker: Mailpit, un servidor de prueba que no manda nada afuera y muestra los
- *       correos en http://localhost:8025. No necesita credenciales.</li>
- *   <li>Producción: el SMTP real de la institución (o Gmail con contraseña de aplicación).</li>
- *   <li>Sin MAIL_HOST (por ejemplo, el backend desde el IDE sin Mailpit): no se envía y el contenido se muestra en el
- *       log, para poder seguir el flujo en desarrollo. Como puede traer un enlace de un solo uso, con el perfil prod el
- *       contenido no se muestra (app.correo.mostrar-en-log en application-prod.yml).</li>
- * </ul>
+ * - Ambientes de prueba en Docker: Mailpit, un servidor de prueba que no manda nada afuera y muestra los
+ *   correos en http://localhost:8025. No necesita credenciales.
+ * - Producción: el SMTP real de la institución (o Gmail con contraseña de aplicación).
+ * - Sin MAIL_HOST (por ejemplo, el backend desde el IDE sin Mailpit): no se envía y el contenido se muestra en el
+ *   log, para poder seguir el flujo en desarrollo. Como puede traer un enlace de un solo uso, con el perfil prod el
+ *   contenido no se muestra (app.correo.mostrar-en-log en application-prod.yml).
+ *
  * Quien llama registra en el log a quién se le mandó (por id): acá no se escribe el email del destinatario (T-10).
  */
 @Service

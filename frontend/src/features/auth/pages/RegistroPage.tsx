@@ -17,7 +17,7 @@ interface FormValues {
 }
 
 /**
- * US-02: registro paso 1 (elección de tipo y creación de cuenta con email y contraseña).
+ * US-02: registro pasos 1 y 2 (elección de tipo y creación de cuenta con email y contraseña).
  * Cumple RF-08, RN-07, RN-12 y RNF-09.
  */
 export function RegistroPage() {
@@ -26,8 +26,8 @@ export function RegistroPage() {
   const puedeEnviar = useEnvioUnico(registro.isPending);
   const [form] = Form.useForm<FormValues>();
 
-  // Sub-paso 1: elección de tipo ('EMPRESA' | 'MONOTRIBUTISTA')
-  // Sub-paso 2: datos de usuario (email y contraseña)
+  // Paso 1: elección de tipo ('EMPRESA' | 'MONOTRIBUTISTA')
+  // Paso 2: datos de usuario (email y contraseña)
   const [tipoSeleccionado, setTipoSeleccionado] = useState<TipoRegistro | null>(null);
 
   const onFinish = (values: FormValues) => {
@@ -43,7 +43,7 @@ export function RegistroPage() {
           if (tipoSeleccionado) {
             sessionStorage.setItem('registro_tipo', tipoSeleccionado);
           }
-          // Navega al paso 2 (US-03: solicitar perfil) pasando el tipo elegido en el estado
+          // Navega al paso 3 (US-03: solicitar perfil) pasando el tipo elegido en el estado
           navigate(PATHS.solicitarPerfil, {
             replace: true,
             state: { tipo: tipoSeleccionado },
@@ -53,7 +53,7 @@ export function RegistroPage() {
     );
   };
 
-  /* ── SUB-PASO 1: elección de tipo ─────────────────────────────── */
+  /* ── PASO 1: elección de tipo ─────────────────────────────────── */
   if (tipoSeleccionado === null) {
     return (
       <Flex vertical align="center" style={{ width: '100%', maxWidth: 480, margin: '0 auto' }}>
@@ -106,7 +106,7 @@ export function RegistroPage() {
     );
   }
 
-  /* ── SUB-PASO 2: datos de usuario (email y contraseña) ─────────── */
+  /* ── PASO 2: datos de usuario (email y contraseña) ─────────────── */
   return (
     <Flex vertical style={{ width: '100%', maxWidth: 400, margin: '0 auto' }}>
       <Typography.Title level={2} style={{ marginTop: 0, marginBottom: 28, textAlign: 'center' }}>

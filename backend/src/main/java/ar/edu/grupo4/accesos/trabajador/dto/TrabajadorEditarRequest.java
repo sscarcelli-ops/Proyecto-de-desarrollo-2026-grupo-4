@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  * y no se puede cambiar. Si la Empresa se equivocó de DNI, da de baja al
  * trabajador y registra uno nuevo.
  *
- * La edición de foto y documentación se maneja por separado (US-28, S2) porque
+ * La edición de foto y documentación se maneja por separado (US-28) porque
  * involucra archivos (multipart), no JSON.
  */
 public record TrabajadorEditarRequest(

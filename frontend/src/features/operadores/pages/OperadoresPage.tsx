@@ -39,11 +39,35 @@ export function OperadoresPage() {
   const estado = ESTADOS.includes(estadoUrl as EstadoOperador) ? (estadoUrl as EstadoOperador) : undefined;
 
   const [texto, setTexto] = useState(busqueda); // lo que se escribe
+  const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
+  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
+  const [enviada, setEnviada] = useState(busqueda);
+  if (busqueda !== busquedaPrevia) {
+    setBusquedaPrevia(busqueda);
+    if (busqueda !== enviada) {
+      setEnviada(busqueda);
+      setTexto(busqueda);
+    }
+  }
+  const buscar = (valor: string) => {
+    const q = valor.trim();
+    setEnviada(q);
+    url.cambiar({ q: q || null, pagina: null });
+  };
   const espera = useRef<number | undefined>(undefined);
   // Al salir de la pantalla se cancela la búsqueda pendiente
   useEffect(() => () => window.clearTimeout(espera.current), []);
 
-  const { data, error, isLoading } = useOperadores({ page: pagina, size: TAMANO_PAGINA, q: busqueda, estado });
+  const { data, error, isLoading, isPlaceholderData } = useOperadores({
+    page: pagina,
+    size: TAMANO_PAGINA,
+    q: busqueda,
+    estado,
+  });
+  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
+  // si no, quedan a la vista los resultados anteriores sin ningún aviso
+  const buscando = isLoading || isPlaceholderData || texto.trim() !== busqueda.trim();
   // Una página inexistente (?pagina=99) va a la última con datos
   usePaginaValida(url, pagina, data?.totalPages);
 
@@ -116,11 +140,11 @@ export function OperadoresPage() {
                 const valor = e.target.value;
                 setTexto(valor);
                 window.clearTimeout(espera.current); // cada tecla reinicia la espera
-                espera.current = window.setTimeout(() => url.cambiar({ q: valor.trim(), pagina: null }), 300);
+                espera.current = window.setTimeout(() => buscar(valor), 300);
               }}
               onPressEnter={() => {
                 window.clearTimeout(espera.current);
-                url.cambiar({ q: texto.trim(), pagina: null });
+                buscar(texto);
               }}
               style={{ flex: '1 1 220px', maxWidth: 360 }}
             />
@@ -144,7 +168,7 @@ export function OperadoresPage() {
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={buscando}
           scroll={{ x: 860 }}
           pagination={false}
           locale={{

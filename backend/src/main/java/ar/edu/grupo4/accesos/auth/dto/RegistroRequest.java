@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * US-02: datos recibidos para crear una cuenta (paso 1 del registro).
+ * US-02: datos recibidos para crear una cuenta (pasos 1 y 2 del registro).
  * La contraseña se valida con @PasswordSegura (US-44).
  */
 public record RegistroRequest(

@@ -11,9 +11,9 @@ import java.lang.annotation.Target;
 
 /**
  * La contraseña cumple la política de US-44 (ver PoliticaPassword). Se usa en todo DTO que DEFINE una
- * contraseña (no en el login):
+ * contraseña (no en el login), por ejemplo:
  *
- * <pre>public record AltaGuardiaRequest(@NotBlank @Email String email, @PasswordSegura String password) {}</pre>
+ *     public record GuardiaRequest(..., @NotBlank @Email String email, @PasswordSegura String password) {}
  *
  * Una contraseña vacía o nula también se rechaza, con "La contraseña es obligatoria": no hace falta sumar @NotBlank.
  * Si no cumple, el backend responde 400 VALIDATION_ERROR con el mensaje en el campo (también si llega

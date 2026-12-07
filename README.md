@@ -10,7 +10,7 @@ Plataforma de control de accesos para barrios privados.
 ## Requisitos
 
 - JDK 17 o superior
-- Node.js 20 o superior
+- Node.js 20.19 o superior (o 22.12+), lo que pide Vite
 - Docker con Docker Compose 2.24 o más nuevo (`docker compose version`; el `docker-compose` antiguo con guion no
   sirve). Para el desarrollo alcanza con la base en Docker. Alternativa: PostgreSQL 15+ instalado, con una base vacía
   `accesos_db`
@@ -129,7 +129,7 @@ cd backend
 Al arrancar, Flyway aplica los scripts de `src/main/resources/db/migration` y Hibernate valida
 las entidades contra las tablas (`ddl-auto: validate`). Prueba rápida: abrir Swagger (abajo) y ver que carga la lista de endpoints.
 
-Contrato de la API (Swagger, solo en `dev`): http://localhost:8080/swagger-ui.html
+Contrato de la API (Swagger; no está con el perfil `prod`): http://localhost:8080/swagger-ui.html
 
 Perfiles (`SPRING_PROFILES_ACTIVE` en `backend/.env`):
 
@@ -211,7 +211,7 @@ Para agregar datos: un archivo nuevo y fechado por US (`V<fecha>__seed_<tema>.sq
 | `31222333` | **Sofía Sur** | Jardines del Sur S.R.L. | Documentos vigentes | Pertenece a Los Robles | **Rechazo por aislamiento de barrios (US-38 / US-42)**. Pantalla roja: *"no habilitada en el barrio"*. |
 | `42000101` | **Claudio Vera** | 1. Claudio Vera (Monotributista)<br>2. Mantenimiento Integral S.R.L.<br>3. Jardines del Oeste S.A.<br>4. Piletas y Riego S.R.L.<br>5. Construcciones Delta S.A. | Vigente, salvo la ART en Jardines del Oeste | 5 vínculos (Afuera) | **Elegir vínculo**: ingresa por 1 y 2; rechazado por *documentación vencida (ART)* en 3, *baja en ese vínculo* en 4 y *no habilitada en el barrio* en 5. Después de un ingreso, registrar el egreso. |
 
-## Autenticación (decisión del grupo)
+## Autenticación
 
 - JWT **stateless** firmado (RNF-01). Contraseñas con bcrypt (RF-21).
 - El frontend guarda el token en **`localStorage`** (compartido entre pestañas del mismo navegador, no con
@@ -256,11 +256,13 @@ Todos los errores salen por `common/exception/GlobalExceptionHandler` con el mis
 |---|---|---|
 | Bean Validation (`@Valid`) | 400 | `VALIDATION_ERROR` (+ `errors` por campo) |
 | JSON mal formado | 400 | `MALFORMED_REQUEST` |
+| Orden por un campo no permitido (`?sort=`) | 400 | `ORDEN_INVALIDO` |
 | Sin token / token vencido | 401 | `UNAUTHORIZED` |
 | Sin permiso para la acción | 403 | `FORBIDDEN` |
 | No existe | 404 | `NOT_FOUND` |
 | Regla de negocio | 422 (por defecto) | el que defina la `BusinessException` |
 | Archivo demasiado grande | 413 | `FILE_TOO_LARGE` |
+| Método o tipo de contenido no soportado | 405 / 415 | `METHOD_NOT_ALLOWED` / `UNSUPPORTED_MEDIA_TYPE` |
 | Error no previsto | 500 | `INTERNAL_ERROR` (el detalle queda solo en el log) |
 
 Reglas del equipo:
@@ -372,7 +374,8 @@ Estructura de `src/`:
   colores**) y `layout/`: `PublicLayout` (login, activación, registro: tarjeta sobre fondo gris) y `AppLayout`
   (pantallas con sesión: menú lateral por rol; cada feature agrega su opción en `layout/menuItems.tsx`)
 - `features/<dominio>/`: `api/` (llamadas HTTP + hooks de TanStack Query), `components/`, `pages/`.
-  Dominios: `auth`, `barrios`, `operadores`, `guardias`, `perfiles`, `trabajadores`, `garita`, `reportes`
+  Dominios: `auth`, `barrios`, `operadores`, `guardias`, `perfiles`, `monotributista`, `trabajadores`, `garita`,
+  `reportes`, `ubicaciones`
 - `shared/`: `lib/` (cliente HTTP, token, errores), `components/` (tabla genérica, confirmaciones, filtros),
   `hooks/` y `types/`
 - `routes/`: definición de rutas (React Router), constantes de paths y guards por rol y por estado del perfil

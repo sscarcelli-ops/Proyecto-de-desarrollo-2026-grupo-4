@@ -1,75 +1,27 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web de la plataforma (React 19, TypeScript, Vite, Ant Design 6). Cómo levantar todo el sistema, los
+ambientes y los usuarios de prueba están en el [README principal](../README.md).
 
-Currently, two official plugins are available:
+## Comandos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev         # http://localhost:5173; /api se reenvía al backend (http://localhost:8080)
+npm run build       # chequeo de tipos y compilación a dist/
+npm run lint        # ESLint
+npm run api:types   # regenera src/shared/api/schema.d.ts desde Swagger (con el backend corriendo)
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Si el backend corre en otra dirección o puerto, copiar `.env.example` a `.env` y cambiar `BACKEND_URL`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Estructura de `src/`
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- `app/`: providers globales, `theme.ts` (paleta y estilos, único lugar con colores) y los layouts.
+- `features/<dominio>/`: `api/` (llamadas HTTP y hooks de TanStack Query), `components/` y `pages/`.
+- `shared/`: cliente HTTP, manejo del token y de errores, componentes comunes (`TablaResponsiva`,
+  `EncabezadoPagina`, `PaginaFormulario`...), hooks (`useParametrosUrl`, `usePantalla`) y tipos.
+- `routes/`: rutas, constantes de paths y guards por rol y por estado del perfil.
 
-```
+En Docker la app compilada la sirve nginx (`nginx/`), que también reenvía `/api` al backend y agrega los headers de
+seguridad.

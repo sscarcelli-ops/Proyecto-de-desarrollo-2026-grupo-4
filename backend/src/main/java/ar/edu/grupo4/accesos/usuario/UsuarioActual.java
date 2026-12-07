@@ -16,23 +16,18 @@ import org.springframework.web.context.annotation.RequestScope;
  * T-03: quién hace la petición. Es el único lugar donde se resuelve el usuario, su barrio y su perfil, siempre desde
  * el token y la base de datos, nunca desde lo que manda el cliente (aislamiento RF-23 y RF-24).
  *
- * <h2>Cómo se usa</h2>
- * Se inyecta en el Service que lo necesita:
- * <pre>
- * Long barrioId = usuarioActual.barrioId();          // Operador o Guardia: solo su barrio (US-42)
- * Long perfilId = usuarioActual.perfilIdAprobado();  // Empresa o Monotributista aprobado (US-41, US-43)
- * </pre>
+ * Cómo se usa: se inyecta en el Service que lo necesita.
  *
- * <h2>De dónde sale cada dato</h2>
- * <ul>
- *   <li>Del <b>token</b> se usan solo el id del usuario (claim "sub") y la versión de sesión (claim "ver").
- *       Spring Security ya validó la firma y el vencimiento antes de llegar acá.</li>
- *   <li>Todo lo demás (estado de la cuenta, barrio, perfil aprobado) se lee de la <b>base</b>: el token dura 8 horas
- *       y en ese tiempo esos datos pueden cambiar (un Guardia deshabilitado, un perfil suspendido).</li>
- * </ul>
+ *     Long barrioId = usuarioActual.barrioId();          // Operador o Guardia: solo su barrio (US-42)
+ *     Long perfilId = usuarioActual.perfilIdAprobado();  // Empresa o Monotributista aprobado (US-41, US-43)
  *
- * <h2>Una instancia por petición</h2>
- * Con {@code @RequestScope}, Spring crea un UsuarioActual nuevo para cada petición HTTP y lo descarta al terminar.
+ * De dónde sale cada dato:
+ * - Del token se usan solo el id del usuario (claim "sub") y la versión de sesión (claim "ver").
+ *   Spring Security ya validó la firma y el vencimiento antes de llegar acá.
+ * - Todo lo demás (estado de la cuenta, barrio, perfil aprobado) se lee de la base: el token dura 8 horas
+ *   y en ese tiempo esos datos pueden cambiar (un Guardia deshabilitado, un perfil suspendido).
+ *
+ * Una instancia por petición: con @RequestScope, Spring crea un UsuarioActual nuevo para cada petición HTTP y lo descarta al terminar.
  * Por eso puede guardar en un campo los datos que leyó de la base: dentro de la misma petición, el filtro de sesión,
  * el Service y cualquier otro que lo use comparten esa lectura (una sola consulta), y la petición siguiente vuelve a
  * leer datos frescos.
@@ -80,13 +75,12 @@ public class UsuarioActual {
     /**
      * Lo llama SesionVigenteFilter en cada petición con token, antes de llegar al Controller. Hace dos controles, en
      * este orden:
-     * <ol>
-     *   <li>403 con el mismo mensaje del login si la cuenta ya no puede operar: suspendida, Guardia deshabilitado,
-     *       barrio inactivo u Operador sin barrio (US-42 CA-4, US-43 CA-3).</li>
-     *   <li>401 si la sesión se cerró después de emitir el token (US-05): la versión del token no coincide con la de
-     *       la base, porque al cerrar sesión la base sumó 1. También si el token no trae versión (emitido antes de
-     *       que existiera).</li>
-     * </ol>
+     * 1. 403 con el mismo mensaje del login si la cuenta ya no puede operar: suspendida, Guardia deshabilitado,
+     *    barrio inactivo u Operador sin barrio (US-42 CA-4, US-43 CA-3).
+     * 2. 401 si la sesión se cerró después de emitir el token (US-05): la versión del token no coincide con la de
+     *    la base, porque al cerrar sesión la base sumó 1. También si el token no trae versión (emitido antes de
+     *    que existiera).
+     *
      * Por qué en ese orden: cuando el Administrador reemplaza a un Operador (o suspende una cuenta), además de quitarle
      * el acceso le cierra la sesión, así que fallan los dos controles. Mirando primero el estado, el usuario ve el
      * motivo real ("No tenés un barrio asignado") y no un "Tu sesión expiró" que no le explica nada. Si la cuenta está

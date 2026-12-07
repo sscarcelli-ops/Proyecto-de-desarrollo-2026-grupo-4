@@ -25,12 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
  * Endpoints de la Garita (US-37, US-38, US-39, US-40).
  * Todos requieren rol GUARDIA.
  *
- * <ul>
- *   <li>GET  /api/garita/buscar?dni=30111222   – Buscar trabajador por DNI</li>
- *   <li>POST /api/garita/verificar             – Verificar acceso antes de ingresar</li>
- *   <li>POST /api/garita/ingreso               – Registrar ingreso</li>
- *   <li>POST /api/garita/egreso                – Registrar egreso</li>
- * </ul>
+ * - GET  /api/garita/buscar?dni=30111222   Buscar trabajador por DNI
+ * - POST /api/garita/verificar             Verificar acceso antes de ingresar
+ * - POST /api/garita/ingreso               Registrar ingreso
+ * - POST /api/garita/egreso                Registrar egreso
  *
  * El barrio y el guardia los resuelve GaritaService desde el usuario autenticado (UsuarioActual, T-03), nunca
  * desde el body: el Guardia solo opera sobre su barrio (US-42 CA-3).

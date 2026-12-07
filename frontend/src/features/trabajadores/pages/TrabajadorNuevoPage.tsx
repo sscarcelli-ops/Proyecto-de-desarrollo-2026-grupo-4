@@ -39,8 +39,7 @@ import { useEnvioUnico } from '../../../shared/hooks/useEnvioUnico';
 /**
  * US-25: Registrar trabajador.
  *
- * En S1 se registran los datos básicos (nombre, apellido, DNI).
- * En S2 (US-28) se incorporan:
+ * Datos básicos obligatorios (nombre, apellido, DNI) y, en el mismo formulario (US-28):
  * - Carga de foto de perfil (JPG/PNG <= 2 MB, opcional con advertencia de DNI en Garita).
  * - Carga de constancia de ART con selector de vencimiento (PDF <= 8 MB, opcional).
  * - Carga de Seguro de Vida con selector de vencimiento (PDF <= 8 MB, opcional).

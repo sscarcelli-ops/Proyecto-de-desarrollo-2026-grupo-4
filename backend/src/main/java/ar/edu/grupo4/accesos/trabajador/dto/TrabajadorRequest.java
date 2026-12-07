@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Datos para registrar un nuevo trabajador (US-25). Los tres campos son obligatorios;
- * foto y documentación se agregan después del alta (US-28, S2).
+ * foto y documentación se agregan después del alta (US-28).
  *
  * El DNI se valida con 7 u 8 dígitos numéricos ("sin puntos").
  */
