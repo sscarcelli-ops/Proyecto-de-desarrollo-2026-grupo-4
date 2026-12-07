@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { App, Button, Flex, Input, Modal, Pagination, Popconfirm, Select, Space, Typography } from 'antd';
 import {
   EyeOutlined,
@@ -25,6 +25,9 @@ import { EncabezadoPagina } from '../../../shared/components/EncabezadoPagina';
 
 const ESTADOS: PerfilResponse['estado'][] = ['PENDIENTE', 'APROBADO', 'RECHAZADO', 'SUSPENDIDO'];
 
+// Espera después de la última tecla antes de buscar, como en los demás listados
+const ESPERA_BUSQUEDA_MS = 300;
+
 // Los modales de rechazo y suspensión se abren desde el detalle. Como el detalle se vuelve a montar cada vez
 // que se abre (destroyOnHidden), con el mismo zIndex quedaba encima de ellos a partir de la segunda vez.
 const Z_INDEX_SOBRE_DETALLE = 1001;
@@ -41,6 +44,20 @@ export function EmpresasPage() {
     ? (estadoUrl as PerfilResponse['estado'])
     : undefined;
   const tamano = 10;
+
+  // El buscador busca solo, 300 ms después de la última tecla (o al instante con Enter), igual que Operadores y
+  // Trabajadores: así no se hace un pedido al backend por cada letra. El filtro por estado cambia al instante.
+  const [texto, setTexto] = useState(busqueda); // lo que se escribe
+  const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
+  const espera = useRef<number | undefined>(undefined);
+  // Si la búsqueda cambia desde la dirección (volver atrás, un enlace), el campo la muestra. No se pisa lo que se
+  // está escribiendo si solo difiere en espacios al final (la búsqueda se guarda sin ellos).
+  if (busqueda !== busquedaPrevia) {
+    setBusquedaPrevia(busqueda);
+    if (busqueda !== texto.trim()) setTexto(busqueda);
+  }
+  // Al salir de la pantalla se cancela la búsqueda pendiente
+  useEffect(() => () => window.clearTimeout(espera.current), []);
 
   // Perfil seleccionado para el modal de detalle
   const [perfilDetalle, setPerfilDetalle] = useState<PerfilResponse | null>(null);
@@ -199,8 +216,20 @@ export function EmpresasPage() {
           placeholder="Buscar Empresa o Monotributista..."
           maxLength={100}
           prefix={<SearchOutlined style={{ color: palette.textSecondary }} />}
-          value={busqueda}
-          onChange={(e) => url.cambiar({ q: e.target.value, pagina: null })}
+          value={texto}
+          onChange={(e) => {
+            const valor = e.target.value;
+            setTexto(valor);
+            window.clearTimeout(espera.current); // cada tecla reinicia la espera
+            espera.current = window.setTimeout(
+              () => url.cambiar({ q: valor.trim() || null, pagina: null }),
+              ESPERA_BUSQUEDA_MS,
+            );
+          }}
+          onPressEnter={() => {
+            window.clearTimeout(espera.current);
+            url.cambiar({ q: texto.trim() || null, pagina: null });
+          }}
           allowClear
           style={{ flex: '1 1 220px', maxWidth: 360, height: 38, borderRadius: 6 }}
         />
