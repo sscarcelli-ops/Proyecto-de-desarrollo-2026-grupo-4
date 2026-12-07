@@ -39,12 +39,22 @@ export function OperadoresPage() {
   const estado = ESTADOS.includes(estadoUrl as EstadoOperador) ? (estadoUrl as EstadoOperador) : undefined;
 
   const [texto, setTexto] = useState(busqueda); // lo que se escribe
-  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador), el campo la acompaña
   const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
+  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
+  const [enviada, setEnviada] = useState(busqueda);
   if (busqueda !== busquedaPrevia) {
     setBusquedaPrevia(busqueda);
-    if (busqueda.trim() !== texto.trim()) setTexto(busqueda);
+    if (busqueda !== enviada) {
+      setEnviada(busqueda);
+      setTexto(busqueda);
+    }
   }
+  const buscar = (valor: string) => {
+    const q = valor.trim();
+    setEnviada(q);
+    url.cambiar({ q: q || null, pagina: null });
+  };
   const espera = useRef<number | undefined>(undefined);
   // Al salir de la pantalla se cancela la búsqueda pendiente
   useEffect(() => () => window.clearTimeout(espera.current), []);
@@ -130,11 +140,11 @@ export function OperadoresPage() {
                 const valor = e.target.value;
                 setTexto(valor);
                 window.clearTimeout(espera.current); // cada tecla reinicia la espera
-                espera.current = window.setTimeout(() => url.cambiar({ q: valor.trim(), pagina: null }), 300);
+                espera.current = window.setTimeout(() => buscar(valor), 300);
               }}
               onPressEnter={() => {
                 window.clearTimeout(espera.current);
-                url.cambiar({ q: texto.trim(), pagina: null });
+                buscar(texto);
               }}
               style={{ flex: '1 1 220px', maxWidth: 360 }}
             />

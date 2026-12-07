@@ -65,10 +65,21 @@ export function TrabajadoresPage() {
   const [prevBusqueda, setPrevBusqueda] = useState(busqueda);
   const esperaBusqueda = useRef<number | undefined>(undefined);
 
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
+  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
+  const [enviada, setEnviada] = useState(busqueda);
   if (busqueda !== prevBusqueda) {
     setPrevBusqueda(busqueda);
-    setTextoBusqueda(busqueda);
+    if (busqueda !== enviada) {
+      setEnviada(busqueda);
+      setTextoBusqueda(busqueda);
+    }
   }
+  const buscar = (valor: string) => {
+    const q = valor.trim();
+    setEnviada(q);
+    url.cambiar({ q: q || null, pagina: null });
+  };
 
   useEffect(() => () => window.clearTimeout(esperaBusqueda.current), []);
 
@@ -263,15 +274,11 @@ export function TrabajadoresPage() {
                   const valor = e.target.value;
                   setTextoBusqueda(valor);
                   window.clearTimeout(esperaBusqueda.current);
-                  esperaBusqueda.current = window.setTimeout(() => {
-                    url.cambiar({ q: valor.trim() || null, pagina: null });
-                  }, 300);
+                  esperaBusqueda.current = window.setTimeout(() => buscar(valor), 300);
                 }}
                 onPressEnter={() => {
                   window.clearTimeout(esperaBusqueda.current);
-                  if (textoBusqueda.trim() !== busqueda.trim()) {
-                    url.cambiar({ q: textoBusqueda.trim() || null, pagina: null });
-                  }
+                  if (textoBusqueda.trim() !== busqueda.trim()) buscar(textoBusqueda);
                 }}
               />
               <Select<string>

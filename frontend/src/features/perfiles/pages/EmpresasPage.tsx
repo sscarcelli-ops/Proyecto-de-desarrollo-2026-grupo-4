@@ -50,12 +50,21 @@ export function EmpresasPage() {
   const [texto, setTexto] = useState(busqueda); // lo que se escribe
   const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
   const espera = useRef<number | undefined>(undefined);
-  // Si la búsqueda cambia desde la dirección (volver atrás, un enlace), el campo la muestra. No se pisa lo que se
-  // está escribiendo si solo difiere en espacios al final (la búsqueda se guarda sin ellos).
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador, un enlace), el campo la muestra. Si la mandó
+  // este mismo campo no se toca: quizás ya se siguió escribiendo y se perdería esa letra.
+  const [enviada, setEnviada] = useState(busqueda);
   if (busqueda !== busquedaPrevia) {
     setBusquedaPrevia(busqueda);
-    if (busqueda !== texto.trim()) setTexto(busqueda);
+    if (busqueda !== enviada) {
+      setEnviada(busqueda);
+      setTexto(busqueda);
+    }
   }
+  const buscar = (valor: string) => {
+    const q = valor.trim();
+    setEnviada(q);
+    url.cambiar({ q: q || null, pagina: null });
+  };
   // Al salir de la pantalla se cancela la búsqueda pendiente
   useEffect(() => () => window.clearTimeout(espera.current), []);
 
@@ -224,14 +233,11 @@ export function EmpresasPage() {
             const valor = e.target.value;
             setTexto(valor);
             window.clearTimeout(espera.current); // cada tecla reinicia la espera
-            espera.current = window.setTimeout(
-              () => url.cambiar({ q: valor.trim() || null, pagina: null }),
-              ESPERA_BUSQUEDA_MS,
-            );
+            espera.current = window.setTimeout(() => buscar(valor), ESPERA_BUSQUEDA_MS);
           }}
           onPressEnter={() => {
             window.clearTimeout(espera.current);
-            url.cambiar({ q: texto.trim() || null, pagina: null });
+            buscar(texto);
           }}
           allowClear
           style={{ flex: '1 1 220px', maxWidth: 360, height: 38, borderRadius: 6 }}
