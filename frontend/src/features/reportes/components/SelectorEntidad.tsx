@@ -14,7 +14,7 @@ interface SelectorEntidadProps {
   ancho?: number | string;
 }
 
-// Espera después de la última tecla antes de buscar, para no consultar por cada letra (GUIA-DESARROLLO.md §5.2)
+// Espera después de la última tecla antes de buscar, para no consultar por cada letra
 const ESPERA_BUSQUEDA_MS = 300;
 
 const etiqueta = (e: EntidadFiltro) => `${e.nombre} (${e.tipo === 'EMPRESA' ? 'Empresa' : 'Monotributista'})`;

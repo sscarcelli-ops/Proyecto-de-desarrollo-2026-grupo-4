@@ -51,7 +51,7 @@ export function TrabajadoresPage() {
   const { message } = App.useApp();
   const navigate = useNavigate();
 
-  // Parámetros sincronizados en la URL (GUIA-DESARROLLO.md §5.2)
+  // Parámetros sincronizados en la URL
   const url = useParametrosUrl();
   const pagina = url.numero('pagina', 1);
   const tamano = 10;
@@ -60,7 +60,7 @@ export function TrabajadoresPage() {
   const estado = ['VIGENTE', 'VENCIDO', 'PENDIENTE_CARGA'].includes(estadoRaw) ? estadoRaw : undefined;
   const incluirBajas = url.booleano('bajas', false);
 
-  // Buscador con debounce de 300 ms (GUIA-DESARROLLO.md §5.2)
+  // Buscador con espera de 300 ms después de la última tecla (o Enter)
   const [textoBusqueda, setTextoBusqueda] = useState(busqueda);
   const [prevBusqueda, setPrevBusqueda] = useState(busqueda);
   const esperaBusqueda = useRef<number | undefined>(undefined);
