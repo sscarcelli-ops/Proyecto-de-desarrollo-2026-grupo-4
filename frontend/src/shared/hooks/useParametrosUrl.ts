@@ -13,8 +13,8 @@ type Valor = string | number | boolean | null | undefined;
  *   const busqueda = url.texto('q');
  *   url.cambiar({ q: 'acme', pagina: null }); // null o '' borra el parámetro (la página vuelve a la 1)
  *
- * Varios cambios van en UNA llamada a cambiar(): dos llamadas seguidas se pisan, porque cada una parte de la
- * dirección que había antes del clic.
+ * Varios cambios van en UNA llamada a cambiar(): dos llamadas seguidas en el mismo clic pueden pisarse, porque
+ * la segunda puede leer la dirección antes de que la primera la haya cambiado.
  */
 export function useParametrosUrl() {
   const [params, setParams] = useSearchParams();
@@ -42,7 +42,10 @@ export function useParametrosUrl() {
   };
 
   const cambiar = (cambios: Record<string, Valor>) => {
-    const nuevos = new URLSearchParams(params);
+    // Se parte de la dirección de ESTE momento y no de `params`, que es la de cuando se dibujó la pantalla.
+    // El buscador llama a cambiar() 300 ms después de la última tecla: si en ese rato el usuario eligió otro
+    // estado u otra página, con `params` esa elección se perdería al guardar la búsqueda
+    const nuevos = new URLSearchParams(window.location.search);
     for (const [nombre, valor] of Object.entries(cambios)) {
       if (valor === null || valor === undefined || valor === '') nuevos.delete(nombre);
       else nuevos.set(nombre, String(valor));

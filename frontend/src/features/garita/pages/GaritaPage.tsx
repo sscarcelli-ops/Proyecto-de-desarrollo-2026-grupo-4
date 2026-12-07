@@ -177,7 +177,9 @@ function FichaTrabajador({
         icon={<UserOutlined />}
         style={{ backgroundColor: palette.primary, flexShrink: 0 }}
       />
-      <Flex vertical>
+      {/* minWidth 0: sin esto la columna no se achica más que su texto y en un celular de 320 px la ficha
+          se sale de la tarjeta. Los nombres largos y el aviso pasan a la línea siguiente en lugar de cortarse */}
+      <Flex vertical style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
         <Title level={4} style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>
           {vinculo?.nombre} {vinculo?.apellido}
         </Title>
@@ -193,7 +195,8 @@ function FichaTrabajador({
           <Tag
             color="warning"
             icon={<ExclamationCircleOutlined />}
-            style={{ marginTop: 4, width: 'fit-content', fontSize: 12 }}
+            // El Tag no corta el texto por defecto (nowrap): en pantallas angostas el aviso ocupa dos líneas
+            style={{ marginTop: 4, width: 'fit-content', maxWidth: '100%', whiteSpace: 'normal', fontSize: 12 }}
           >
             Sin foto: solicitar DNI físico
           </Tag>
@@ -460,6 +463,7 @@ export function GaritaPage() {
             <GaritaCard>
               <GaritaTitulo />
 
+              {/* La ficha muestra el vínculo marcado en la lista; al buscar queda marcado el primero */}
               <FichaTrabajador
                 dni={trabajador.dni}
                 vinculo={vinculoSeleccionado ?? trabajador.vinculosBusqueda[0]}
@@ -536,6 +540,7 @@ export function GaritaPage() {
             <GaritaCard>
               <GaritaTitulo />
 
+              {/* En el egreso no se elige vínculo: la ficha muestra el vínculo con el que entró */}
               <FichaTrabajador
                 dni={trabajador.dni}
                 vinculo={

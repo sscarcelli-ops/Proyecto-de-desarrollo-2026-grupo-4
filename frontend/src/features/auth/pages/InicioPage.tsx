@@ -292,8 +292,11 @@ function calcularPorcentajes(segmentos: Segmento[], total: number): number[] {
   const exactos = segmentos.map((s) => (s.cantidad / total) * 100);
   const resultado = exactos.map((e, i) => (segmentos[i].incluido ? Math.round(e) : Math.floor(e)));
   const principales = segmentos.map((_, i) => i).filter((i) => !segmentos[i].incluido);
+  // Cuánto deben sumar las filas principales (100 si entre todas cubren el total) y cuántos puntos faltan
+  // después de quedarse con la parte entera
   const objetivo = Math.round(principales.reduce((suma, i) => suma + exactos[i], 0));
   let faltan = objetivo - principales.reduce((suma, i) => suma + resultado[i], 0);
+  // De mayor a menor parte decimal: esas filas reciben primero los puntos que faltan
   const porResto = [...principales].sort(
     (a, b) => exactos[b] - Math.floor(exactos[b]) - (exactos[a] - Math.floor(exactos[a])),
   );

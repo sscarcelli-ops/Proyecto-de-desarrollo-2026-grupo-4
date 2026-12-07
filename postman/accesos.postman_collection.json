@@ -654,6 +654,57 @@
           }
         },
         {
+          "name": "Empresa pide una foto de la garita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Código de error FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garita/foto?dni=30777888&trabajadorId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garita",
+                "foto"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30777888"
+                },
+                {
+                  "key": "trabajadorId",
+                  "value": "1"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenEmpresa}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Guardia pide trabajadores",
           "event": [
             {
@@ -5573,6 +5624,44 @@
                 {
                   "key": "trabajadorId",
                   "value": "{{trabajadorFotoId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Foto sin el id del vínculo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400: el id del vínculo es obligatorio\", () => pm.response.to.have.status(400));",
+                  "",
+                  "pm.test(\"Código de error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));",
+                  "pm.test(\"Marca el campo trabajadorId\", () => pm.expect(pm.response.json().errors.map((e) => e.field)).to.include(\"trabajadorId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/garita/foto?dni=30444555",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "garita",
+                "foto"
+              ],
+              "query": [
+                {
+                  "key": "dni",
+                  "value": "30444555"
                 }
               ]
             }

@@ -84,6 +84,7 @@ public class GaritaController {
             @RequestParam Long trabajadorId) {
 
         Resource recurso = garitaService.descargarFoto(dni, trabajadorId);
+        // El tipo (JPG o PNG) sale de la extensión del archivo guardado, así el navegador sabe cómo mostrarla
         return ResponseEntity.ok()
                 .contentType(MediaTypeFactory.getMediaType(recurso).orElse(MediaType.IMAGE_JPEG))
                 .body(recurso);

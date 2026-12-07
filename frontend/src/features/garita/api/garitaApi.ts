@@ -89,6 +89,9 @@ export function useFotoVinculo(dni: string, vinculo: VinculoResultado | undefine
         signal: controller.signal,
       })
       .then(({ data }) => {
+        // La respuesta llegó justo cuando la ficha se cerraba o cambiaba de vínculo: la limpieza ya corrió y
+        // no liberaría esta URL, así que ni se crea
+        if (controller.signal.aborted) return;
         url = window.URL.createObjectURL(data);
         setResultado({ clave, url });
       })

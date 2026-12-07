@@ -88,6 +88,17 @@ class GaritaControllerTest {
     }
 
     @Test
+    @DisplayName("US-37: la foto sin el id del vínculo, o con un id que no es un número, responde 400 y no se busca")
+    void fotoSinIdValidoDevuelve400() throws Exception {
+        mockMvc.perform(get("/api/garita/foto").param("dni", "30111222"))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/garita/foto").param("dni", "30111222").param("trabajadorId", "abc"))
+            .andExpect(status().isBadRequest());
+
+        verify(garitaService, never()).descargarFoto(anyString(), anyLong());
+    }
+
+    @Test
     @DisplayName("US-37: si el id no corresponde al DNI la foto responde 404")
     void fotoDeOtroDniDevuelve404() throws Exception {
         when(garitaService.descargarFoto("99999999", 10L)).thenThrow(new NotFoundException());
