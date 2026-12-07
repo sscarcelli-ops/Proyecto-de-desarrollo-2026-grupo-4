@@ -72,13 +72,16 @@ export function TrabajadoresPage() {
 
   useEffect(() => () => window.clearTimeout(esperaBusqueda.current), []);
 
-  const { data, isLoading, isError, error } = useTrabajadores({
+  const { data, isLoading, isPlaceholderData, isError, error } = useTrabajadores({
     page: pagina,
     size: tamano,
     q: busqueda || undefined,
     estadoDocumental: estado,
     incluirBajas,
   });
+  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
+  // si no, quedan a la vista los resultados anteriores sin ningún aviso
+  const buscando = isLoading || isPlaceholderData || textoBusqueda.trim() !== busqueda.trim();
 
   usePaginaValida(url, pagina, data?.totalPages);
 
@@ -339,7 +342,7 @@ export function TrabajadoresPage() {
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={buscando}
           locale={{
             emptyText: <EstadoVacio error={isError} mensaje={isError
               ? 'No se pudo cargar la nómina de trabajadores debido a un error del servidor.'

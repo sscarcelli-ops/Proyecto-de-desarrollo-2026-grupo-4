@@ -39,11 +39,25 @@ export function OperadoresPage() {
   const estado = ESTADOS.includes(estadoUrl as EstadoOperador) ? (estadoUrl as EstadoOperador) : undefined;
 
   const [texto, setTexto] = useState(busqueda); // lo que se escribe
+  // Si la búsqueda cambia desde afuera (el menú, atrás del navegador), el campo la acompaña
+  const [busquedaPrevia, setBusquedaPrevia] = useState(busqueda);
+  if (busqueda !== busquedaPrevia) {
+    setBusquedaPrevia(busqueda);
+    if (busqueda.trim() !== texto.trim()) setTexto(busqueda);
+  }
   const espera = useRef<number | undefined>(undefined);
   // Al salir de la pantalla se cancela la búsqueda pendiente
   useEffect(() => () => window.clearTimeout(espera.current), []);
 
-  const { data, error, isLoading } = useOperadores({ page: pagina, size: TAMANO_PAGINA, q: busqueda, estado });
+  const { data, error, isLoading, isPlaceholderData } = useOperadores({
+    page: pagina,
+    size: TAMANO_PAGINA,
+    q: busqueda,
+    estado,
+  });
+  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
+  // si no, quedan a la vista los resultados anteriores sin ningún aviso
+  const buscando = isLoading || isPlaceholderData || texto.trim() !== busqueda.trim();
   // Una página inexistente (?pagina=99) va a la última con datos
   usePaginaValida(url, pagina, data?.totalPages);
 
@@ -144,7 +158,7 @@ export function OperadoresPage() {
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={buscando}
           scroll={{ x: 860 }}
           pagination={false}
           locale={{

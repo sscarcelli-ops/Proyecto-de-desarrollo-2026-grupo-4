@@ -72,12 +72,15 @@ export function EmpresasPage() {
   const [modalSuspensionVisible, setModalSuspensionVisible] = useState(false);
   const [motivoSuspension, setMotivoSuspension] = useState('');
 
-  const { data, isLoading } = usePerfiles({
+  const { data, isLoading, isPlaceholderData } = usePerfiles({
     page: pagina,
     size: tamano,
     q: busqueda,
     estado: filtroEstado,
   });
+  // Mientras corre la espera de 300 ms o llega la respuesta, la tabla muestra que está buscando:
+  // si no, quedan a la vista los resultados anteriores sin ningún aviso
+  const buscando = isLoading || isPlaceholderData || texto.trim() !== busqueda.trim();
 
   usePaginaValida(url, pagina, data?.totalPages);
   const aprobarMutation = useAprobarPerfil();
@@ -266,7 +269,7 @@ export function EmpresasPage() {
           rowKey="id"
           columns={columnas}
           dataSource={data?.content ?? []}
-          loading={isLoading}
+          loading={buscando}
           scroll={{ x: 860 }}
           locale={{
             emptyText: (
