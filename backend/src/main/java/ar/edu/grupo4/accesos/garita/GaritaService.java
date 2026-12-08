@@ -1,6 +1,8 @@
 package ar.edu.grupo4.accesos.garita;
 
 import ar.edu.grupo4.accesos.common.exception.BusinessException;
+import ar.edu.grupo4.accesos.common.exception.NotFoundException;
+import ar.edu.grupo4.accesos.common.storage.FileStorageService;
 import ar.edu.grupo4.accesos.garita.dto.BusquedaDniResponse;
 import ar.edu.grupo4.accesos.garita.dto.IngresoActivoInfo;
 import ar.edu.grupo4.accesos.garita.dto.MovimientoResponse;
@@ -8,6 +10,7 @@ import ar.edu.grupo4.accesos.garita.dto.VerificacionResponse;
 import ar.edu.grupo4.accesos.garita.dto.VinculoResultado;
 import ar.edu.grupo4.accesos.usuario.UsuarioActual;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,7 @@ public class GaritaService {
 
     private final GaritaRepository repository;
     private final UsuarioActual usuarioActual;
+    private final FileStorageService fileStorageService;
 
     // ──────────────────────────────────────────────────────────────────
     // US-37 – Buscar trabajador por DNI
@@ -47,22 +51,31 @@ public class GaritaService {
             );
         }
 
-        GaritaRepository.TrabajadorResumen resumen = repository.buscarResumenPorDni(dni)
-                .orElseThrow(() -> new BusinessException(
-                        "TRABAJADOR_NO_ENCONTRADO",
-                        "No se encontró un trabajador con ese DNI"
-                ));
-
+        // Los datos de arriba son los del primer vínculo; la pantalla muestra los del vínculo elegido
+        VinculoResultado primero = vinculos.get(0);
         Optional<IngresoActivoInfo> ingresoActivo = repository.buscarIngresoActivo(dni, usuarioActual.barrioId());
 
         return new BusquedaDniResponse(
-                resumen.nombre(),
-                resumen.apellido(),
+                primero.nombre(),
+                primero.apellido(),
                 dni,
-                resumen.fotoRuta() != null && !resumen.fotoRuta().isBlank(),
+                primero.tieneFoto(),
                 vinculos,
                 ingresoActivo.orElse(null)
         );
+    }
+
+    /**
+     * Devuelve la foto que cargó un vínculo del trabajador, para que el Guardia la compare con la persona (US-37).
+     * Exige el DNI junto con el id del trabajador: si no corresponden al mismo registro, o ese vínculo no tiene
+     * foto, responde 404 sin distinguir un caso del otro.
+     *
+     * @throws NotFoundException si el id y el DNI no coinciden o si el vínculo no tiene foto
+     */
+    public Resource descargarFoto(String dni, Long trabajadorId) {
+        String ruta = repository.buscarFotoRuta(trabajadorId, dni)
+                .orElseThrow(NotFoundException::new);
+        return fileStorageService.cargar(ruta);
     }
 
     // ──────────────────────────────────────────────────────────────────

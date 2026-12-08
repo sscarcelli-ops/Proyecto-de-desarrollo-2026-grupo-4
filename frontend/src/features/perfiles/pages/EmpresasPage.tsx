@@ -81,7 +81,7 @@ export function EmpresasPage() {
   const [modalSuspensionVisible, setModalSuspensionVisible] = useState(false);
   const [motivoSuspension, setMotivoSuspension] = useState('');
 
-  const { data, isLoading, isPlaceholderData } = usePerfiles({
+  const { data, error, isLoading, isPlaceholderData } = usePerfiles({
     page: pagina,
     size: tamano,
     q: busqueda,
@@ -279,8 +279,9 @@ export function EmpresasPage() {
           scroll={{ x: 860 }}
           locale={{
             emptyText: (
-              <EstadoVacio mensaje={<>
-                {textoVacio}
+              // Si el pedido falla, la tabla dice por qué en lugar de mostrar "no hay registros"
+              <EstadoVacio error={Boolean(error)} mensaje={<>
+                {error ? getErrorMessage(error) : textoVacio}
               </>} />
             ),
           }}

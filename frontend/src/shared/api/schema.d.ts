@@ -885,6 +885,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/garita/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descargar la foto de un vínculo del trabajador buscado */
+        get: operations["foto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/garita/buscar": {
         parameters: {
             query?: never;
@@ -1437,6 +1454,9 @@ export interface components {
             perfilId?: number;
             nombreVinculo?: string;
             tipo?: string;
+            nombre?: string;
+            apellido?: string;
+            tieneFoto?: boolean;
         };
         PageResponseBarrioResponse: {
             content: components["schemas"]["BarrioResponse"][];
@@ -3067,6 +3087,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TrabajadorResponse"];
+                };
+            };
+        };
+    };
+    foto: {
+        parameters: {
+            query: {
+                dni: string;
+                trabajadorId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

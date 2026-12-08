@@ -202,6 +202,7 @@ interface PanelProps {
 }
 
 function Panel({ icono, titulo, total, subtitulo, vacio, verTodos, segmentos }: PanelProps) {
+  const porcentajes = calcularPorcentajes(segmentos, total);
   return (
     <Card style={{ borderColor: palette.borderSoft, height: '100%' }} styles={{ body: { padding: 24 } }}>
       <Flex align="center" gap={14}>
@@ -229,8 +230,8 @@ function Panel({ icono, titulo, total, subtitulo, vacio, verTodos, segmentos }: 
         <>
           <BarraProporcion total={total} segmentos={segmentos} />
           <div role="list" style={{ marginTop: 8 }}>
-            {segmentos.map((s) => (
-              <FilaEstado key={s.etiqueta} segmento={s} total={total} />
+            {segmentos.map((s, i) => (
+              <FilaEstado key={s.etiqueta} segmento={s} porcentaje={porcentajes[i]} />
             ))}
           </div>
         </>
@@ -280,10 +281,36 @@ function BarraProporcion({ total, segmentos }: { total: number; segmentos: Segme
   );
 }
 
+/**
+ * Porcentaje de cada fila sobre el total, en enteros. Redondear cada fila por separado puede hacer que las filas
+ * principales sumen 101 o 99 (62,5 y 37,5 pasan a 63 y 38). Por eso se reparte por el resto mayor: cada fila
+ * principal toma la parte entera y los puntos que faltan para el total van a las de mayor parte decimal. Las filas
+ * incluidas en la anterior no se suman con las demás y se redondean solas.
+ */
+function calcularPorcentajes(segmentos: Segmento[], total: number): number[] {
+  if (total === 0) return segmentos.map(() => 0);
+  const exactos = segmentos.map((s) => (s.cantidad / total) * 100);
+  const resultado = exactos.map((e, i) => (segmentos[i].incluido ? Math.round(e) : Math.floor(e)));
+  const principales = segmentos.map((_, i) => i).filter((i) => !segmentos[i].incluido);
+  // Cuánto deben sumar las filas principales (100 si entre todas cubren el total) y cuántos puntos faltan
+  // después de quedarse con la parte entera
+  const objetivo = Math.round(principales.reduce((suma, i) => suma + exactos[i], 0));
+  let faltan = objetivo - principales.reduce((suma, i) => suma + resultado[i], 0);
+  // De mayor a menor parte decimal: esas filas reciben primero los puntos que faltan
+  const porResto = [...principales].sort(
+    (a, b) => exactos[b] - Math.floor(exactos[b]) - (exactos[a] - Math.floor(exactos[a])),
+  );
+  for (const i of porResto) {
+    if (faltan <= 0) break;
+    resultado[i] += 1;
+    faltan -= 1;
+  }
+  return resultado;
+}
+
 /** "10 Activos (63%)" o, si es parte de la fila anterior, "5 de ellos sin Operador asignado (31%)". El % es sobre el total. */
-function FilaEstado({ segmento, total }: { segmento: Segmento; total: number }) {
+function FilaEstado({ segmento, porcentaje }: { segmento: Segmento; porcentaje: number }) {
   const { etiqueta, cantidad, tono, to, incluido } = segmento;
-  const porcentaje = Math.round((cantidad / total) * 100);
   const texto = incluido ? `de ellos ${etiqueta.charAt(0).toLowerCase()}${etiqueta.slice(1)}` : etiqueta;
   return (
     <Link

@@ -30,7 +30,8 @@ public class GaritaRepository {
     // ──────────────────────────────────────────────────────────────────
 
     /**
-     * Devuelve todos los vínculos (trabajador+perfil) que tienen ese DNI.
+     * Devuelve todos los vínculos (trabajador+perfil) que tienen ese DNI, cada uno con el nombre, el apellido
+     * y la foto que cargó ese vínculo.
      * Para EMPRESA usa razon_social; para MONOTRIBUTISTA construye "Juan Pérez (Monotributista)".
      */
     public List<VinculoResultado> buscarVinculosPorDni(String dni) {
@@ -40,7 +41,10 @@ public class GaritaRepository {
                        p.tipo            AS tipo,
                        p.razon_social,
                        p.nombre          AS perfil_nombre,
-                       p.apellido        AS perfil_apellido
+                       p.apellido        AS perfil_apellido,
+                       t.nombre          AS trabajador_nombre,
+                       t.apellido        AS trabajador_apellido,
+                       t.foto_ruta
                 FROM trabajador t
                 JOIN perfil p ON p.id = t.perfil_id
                 WHERE t.dni = ?
@@ -58,37 +62,35 @@ public class GaritaRepository {
             nombreVinculo = rs.getString("perfil_nombre") + " " + rs.getString("perfil_apellido")
                     + " (Monotributista)";
         }
+        String fotoRuta = rs.getString("foto_ruta");
         return new VinculoResultado(
                 rs.getLong("trabajador_id"),
                 rs.getLong("perfil_id"),
                 nombreVinculo,
-                tipo
+                tipo,
+                rs.getString("trabajador_nombre"),
+                rs.getString("trabajador_apellido"),
+                fotoRuta != null && !fotoRuta.isBlank()
         );
     }
 
     /**
-     * Devuelve información del nombre/apellido/foto del trabajador (primer vínculo encontrado para ese DNI).
-     * Retorna null si no existe.
+     * Devuelve la ruta de la foto del trabajador solo si el id y el DNI corresponden al mismo registro.
+     * Pedir el DNI además del id impide recorrer fotos probando ids: el Guardia solo ve la foto de un
+     * trabajador cuyo DNI ya buscó. Vacío si no coinciden o si ese vínculo no cargó foto.
      */
-    public Optional<TrabajadorResumen> buscarResumenPorDni(String dni) {
+    public Optional<String> buscarFotoRuta(Long trabajadorId, String dni) {
         String sql = """
-                SELECT t.nombre, t.apellido, t.foto_ruta
+                SELECT t.foto_ruta
                 FROM trabajador t
-                WHERE t.dni = ?
-                ORDER BY t.id
-                LIMIT 1
+                WHERE t.id = ?
+                  AND t.dni = ?
                 """;
-        List<TrabajadorResumen> rows = jdbc.query(sql, (rs, rowNum) ->
-                new TrabajadorResumen(
-                        rs.getString("nombre"),
-                        rs.getString("apellido"),
-                        rs.getString("foto_ruta")
-                ), dni);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
+        List<String> rows = jdbc.query(sql, (rs, rowNum) -> rs.getString("foto_ruta"), trabajadorId, dni);
+        return rows.stream()
+                .filter(ruta -> ruta != null && !ruta.isBlank())
+                .findFirst();
     }
-
-    /** Proyección interna: datos básicos del trabajador para armar la respuesta de búsqueda. */
-    public record TrabajadorResumen(String nombre, String apellido, String fotoRuta) {}
 
     // ──────────────────────────────────────────────────────────────────
     // Ingreso activo

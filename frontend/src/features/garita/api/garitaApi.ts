@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { httpClient } from '../../../shared/lib/httpClient';
 import type { ApiSchema } from '../../../shared/api/types';
@@ -62,4 +63,56 @@ export function useRegistrarEgreso() {
     mutationFn: registrarEgreso,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['garita'] }),
   });
+}
+
+/**
+ * US-37: foto que cargó el vínculo que se está mostrando, para comparar la cara con la persona en la garita.
+ * El backend la entrega solo si el id del vínculo corresponde al DNI buscado. La imagen pasa a una URL local
+ * del navegador (el pedido lleva el token, así que no puede ir directo en el src) que se libera al cambiar de
+ * vínculo o salir de la ficha. Si el vínculo no tiene foto no se pide nada.
+ */
+export function useFotoVinculo(dni: string, vinculo: VinculoResultado | undefined) {
+  const trabajadorId = vinculo?.trabajadorId;
+  const clave = vinculo?.tieneFoto && trabajadorId ? `${dni}-${trabajadorId}` : null;
+  // El resultado guarda la clave a la que corresponde: si el vínculo cambió, el de antes no se muestra
+  const [resultado, setResultado] = useState<{ clave: string; url?: string; error?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!clave) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    httpClient
+      .get<Blob>('/garita/foto', {
+        ...GARITA,
+        params: { dni, trabajadorId },
+        responseType: 'blob',
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        // La respuesta llegó justo cuando la ficha se cerraba o cambiaba de vínculo: la limpieza ya corrió y
+        // no liberaría esta URL, así que ni se crea
+        if (controller.signal.aborted) return;
+        url = window.URL.createObjectURL(data);
+        setResultado({ clave, url });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResultado({ clave, error: true });
+      });
+    return () => {
+      controller.abort();
+      if (url) {
+        window.URL.revokeObjectURL(url);
+        // Si el efecto vuelve a correr para el mismo vínculo, la URL liberada no debe quedar en la imagen
+        const liberada = url;
+        setResultado((previo) => (previo?.url === liberada ? null : previo));
+      }
+    };
+  }, [clave, dni, trabajadorId]);
+
+  const actual = clave && resultado?.clave === clave ? resultado : null;
+  return {
+    url: actual?.url,
+    // La foto existe pero no se pudo traer: el Guardia lo ve igual que si no tuviera
+    error: actual?.error ?? false,
+  };
 }
