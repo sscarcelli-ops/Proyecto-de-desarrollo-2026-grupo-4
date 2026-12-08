@@ -98,6 +98,15 @@ export const theme: ThemeConfig = {
       headerColor: palette.textSecondary,
       rowHoverBg: palette.background,
       borderColor: palette.borderSoft,
+      // Margen a los costados de cada celda (por defecto 16): el texto alineado a la izquierda no queda pegado al borde
+      cellPaddingInline: 20,
+    },
+    // Etiquetas de los formularios como en los wireframes ("NOMBRE *"): chicas y en gris. Las mayúsculas
+    // están en index.css y el "*" de obligatorio en providers.tsx (no son tokens de Ant Design).
+    Form: {
+      labelColor: palette.textSecondary,
+      labelFontSize: 12,
+      verticalLabelPadding: '0 0 4px',
     },
   },
 };

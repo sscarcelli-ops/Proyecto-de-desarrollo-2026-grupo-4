@@ -1,8 +1,99 @@
 /* Estilos globales mínimos: el resto lo resuelve Ant Design con app/theme.ts */
+html {
+  /* Reserva el espacio de la barra de desplazamiento para evitar saltos horizontales al filtrar */
+  scrollbar-gutter: stable;
+}
+
+html body {
+  /* Evita que rc-util / Ant Design encoja el body (width: calc(100% - 17px)) al abrir un modal,
+     lo que provocaba que la pantalla se corriera a la izquierda al existir scrollbar-gutter: stable */
+  width: 100% !important;
+}
+
 body {
   margin: 0;
   /* Misma fuente que app/theme.ts, para el texto fuera de los componentes de Ant Design */
   font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Números del mismo ancho: DNI, CUIT y fechas quedan alineados en las columnas */
   font-variant-numeric: tabular-nums;
+}
+
+/* Etiquetas de los formularios en mayúsculas, como en los wireframes ("NOMBRE *"). Color y tamaño: app/theme.ts */
+.ant-form-item-label > label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* En formularios verticales la etiqueta va pegada a su campo: Ant Design le da la altura del campo (40 px en
+   tamaño grande) y la separa de más. La distancia la define verticalLabelPadding en app/theme.ts */
+.ant-form.ant-form-vertical .ant-form-item .ant-form-item-label > label {
+  height: auto;
+}
+
+/* Tabla con bordes redondeados completos en las 4 esquinas (superiores e inferiores) */
+.ant-table-wrapper.tabla-redondeada .ant-table {
+  border-radius: 8px !important;
+}
+.ant-table-wrapper.tabla-redondeada .ant-table-container {
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+.ant-table-wrapper.tabla-redondeada .ant-table-tbody > tr:last-child > td:first-child {
+  border-bottom-left-radius: 8px !important;
+}
+.ant-table-wrapper.tabla-redondeada .ant-table-tbody > tr:last-child > td:last-child {
+  border-bottom-right-radius: 8px !important;
+}
+
+/* Upload que ocupa todo el ancho disponible para botones block simétricos */
+.ant-upload-wrapper.upload-block,
+.ant-upload-wrapper.upload-block .ant-upload,
+.ant-upload-wrapper.upload-block .ant-upload-select {
+  width: 100% !important;
+  display: block !important;
+}
+
+/* Botón de carga que ocupa el ancho pero mantiene icono y texto a la izquierda (como en los wireframes) */
+.ant-btn.btn-upload-input {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  text-align: left !important;
+  padding-left: 14px !important;
+}
+
+/* T-07: etiquetas de las tarjetas de TablaResponsiva. Pisa el estilo propio que algunas pantallas le dan al
+   título de la columna (pensado para el encabezado de la tabla) */
+.tarjeta-etiqueta * {
+  color: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* T-07: en el celular la acción principal del encabezado (EncabezadoPagina) ocupa todo el ancho */
+.encabezado-accion-celular > .ant-btn {
+  width: 100%;
+}
+
+/* T-07: en el celular el buscador y los selectores de filtro (EncabezadoPagina) ocupan todo el ancho, como el botón.
+   !important: cada pantalla les da un ancho propio para la computadora (style en línea) */
+.encabezado-filtros-celular > *,
+.encabezado-filtros-celular .ant-input-affix-wrapper,
+.encabezado-filtros-celular .ant-select {
+  width: 100% !important;
+  max-width: none !important;
+  flex: 1 1 100% !important;
+}
+
+/* T-07: en las tarjetas de TablaResponsiva (celular) los botones miden al menos 40 px de alto y de ancho:
+   los de la tabla son chicos (size="small", 24 px), pensados para el mouse, y con el dedo cuesta acertarles */
+.tarjeta-responsiva .ant-btn {
+  /* !important: los botones redondos (shape="circle") traen su tamaño con un selector más específico */
+  min-height: 40px !important;
+  min-width: 40px !important;
+}
+
+/* US-22: filas de estado del informe en el Inicio del Administrador (cada una lleva a su listado filtrado) */
+.inicio-fila-estado:hover,
+.inicio-fila-estado:focus-visible {
+  background: #f1f4f9;
 }

@@ -1,12 +1,12 @@
-# En producción las credenciales son obligatorias: sin valores por defecto.
-spring:
-  datasource:
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
-
 # Swagger solo en desarrollo: en producción no se expone el contrato de la API
 springdoc:
   api-docs:
     enabled: false
   swagger-ui:
     enabled: false
+
+# T-04: en producción el contenido de un correo que no se pudo enviar no va al log (puede traer un enlace de un solo
+# uso). Configurar MAIL_HOST con el servidor real.
+app:
+  correo:
+    mostrar-en-log: false

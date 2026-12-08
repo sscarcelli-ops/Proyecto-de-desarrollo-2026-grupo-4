@@ -5,7 +5,7 @@ import { estadoTonos, type EstadoTono } from '../../app/theme';
 // que devuelve el backend, así se usa directo: <EstadoTag estado={perfil.estado} />.
 // Un estado nuevo se agrega acá; nunca se elige un color de estado a mano en una pantalla.
 const ESTADOS = {
-  // Estado documental del trabajador (RN-04, RF-30)
+  // Estado documental del trabajador (RF-10, RN-04)
   VIGENTE: { label: 'Vigente', tono: 'exito' },
   VENCIDO: { label: 'Vencido', tono: 'error' },
   PENDIENTE_CARGA: { label: 'Pendiente de carga', tono: 'aviso' },
@@ -20,6 +20,9 @@ const ESTADOS = {
   // Barrio (RF-02)
   ACTIVO: { label: 'Activo', tono: 'exito' },
   INACTIVO: { label: 'Inactivo', tono: 'neutro' },
+  // Operador del listado del Administrador (RF-31): sin barrio / con barrio a cargo
+  DISPONIBLE: { label: 'Disponible', tono: 'exito' },
+  OCUPADO: { label: 'Ocupado', tono: 'marca' },
   // Tipo de movimiento (RN-06)
   INGRESO: { label: 'Ingreso', tono: 'marca' },
   EGRESO: { label: 'Egreso', tono: 'neutro' },
@@ -27,11 +30,33 @@ const ESTADOS = {
 
 export type Estado = keyof typeof ESTADOS;
 
+/**
+ * Ancho mínimo de una columna de tabla que muestra un EstadoTag: el tag mide al menos 135 (para que todos los
+ * estados midan lo mismo) + 16 de margen de la celda a cada lado + el borde. Con menos, el tag toca el borde.
+ */
+export const ANCHO_COLUMNA_ESTADO = 168;
+
 /** Etiqueta de estado con el color que le corresponde según el mapa de estados del theme. */
 export function EstadoTag({ estado }: { estado: Estado }) {
   const { label, tono } = ESTADOS[estado];
   return (
-    <Tag bordered style={{ ...estadoTonos[tono], marginInlineEnd: 0 }}>
+    <Tag
+      bordered
+      style={{
+        ...estadoTonos[tono],
+        marginInlineEnd: 0,
+        minWidth: 135,
+        paddingInline: 8,
+        height: 28,
+        lineHeight: '26px',
+        textAlign: 'center',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 13,
+        borderRadius: 4,
+      }}
+    >
       {label}
     </Tag>
   );
